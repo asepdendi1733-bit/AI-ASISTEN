@@ -13,7 +13,7 @@
     body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,sans-serif;padding:14px}
     .wrap{max-width:480px;margin:0 auto;display:grid;gap:12px}
     .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-    .row{display:flex;gap:8px;align-items:center}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
     .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .stack{display:grid;gap:8px;margin-top:8px}
     input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1320;color:var(--txt);font-size:14px}
@@ -23,10 +23,10 @@
     button.warn{background:var(--warn)}
     button.danger{background:var(--danger)}
     button:disabled{opacity:.5;cursor:not-allowed}
-    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-    .stat{background:#0d1320;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
-    .stat small{display:block;color:var(--mut);font-size:11px}
-    .stat b{font-size:16px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+    .stat{background:#0d1320;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+    .stat small{display:block;color:var(--mut);font-size:10px}
+    .stat b{font-size:14px}
     .mut{color:var(--mut);font-size:13px}
     .err{color:var(--err);font-size:13px;min-height:18px;margin-top:8px}
     .badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#1e293b;color:#cbd5e1}
@@ -86,7 +86,7 @@
         <b>Pengaturan API PR Sosial</b>
         <span id="tokenMask" class="mut">-</span>
       </div>
-      <div class="mut">Token disimpan ke vault server (`prsa_...`). Kosongkan token jika hanya ingin update URL/header.</div>
+      <div class="mut">Token disimpan ke vault server (<code>prsa_...</code>). Kosongkan token jika hanya ingin update URL/header.</div>
       <div class="stack">
         <input id="apiToken" type="password" autocomplete="off" placeholder="prsa_xxxxxxxx (kosongkan jika tidak ganti)">
         <input id="baseUrl" type="url" value="https://api.pr.social/api/v1" placeholder="Base URL (https://api.pr.social/api/v1)">
@@ -129,7 +129,8 @@
       </div>
 
       <div class="stats">
-        <div class="stat"><small>Token / Stats</small><b id="statToken">-</b></div>
+        <div class="stat"><small>Token</small><b id="statToken">-</b></div>
+        <div class="stat"><small>Nominal</small><b id="statEarn">0</b></div>
         <div class="stat"><small>Berhasil</small><b id="statDone">0</b></div>
         <div class="stat"><small>Verif</small><b id="statCheck">0</b></div>
       </div>
@@ -159,11 +160,13 @@
       meta: '/api/meta',
       saveToken: '/api/settings/token',
       getOrder: '/api/getOrder',
-      check: '/api/check'
+      check: '/api/check',
+      ignore: '/api/ignore',
+      cancel: '/api/cancel'
     };
     const COOLDOWN_MS = 15000;
-    const STORAGE_KEY = 'ai_asisten_v4_ui_v2';
-    const CHAT_KEY = 'ai_asisten_v4_chat_v2';
+    const STORAGE_KEY = 'ai_asisten_v4_ui_v3';
+    const CHAT_KEY = 'ai_asisten_v4_chat_v3';
 
     let state = {
       service_id: 2,
@@ -174,6 +177,7 @@
       token_source: '-',
       token_masked: '-',
       done: 0,
+      earned_total: 0,
       active: null,
       queue: [],
       lastGetAt: 0
@@ -191,7 +195,7 @@
         if (c) chat = JSON.parse(c);
       } catch {}
       if (!Array.isArray(chat) || !chat.length) {
-        chat = [{ id: 'init', from: 'bot', text: 'Bot siap. Klik API PR untuk menyambungkan token prsa_..., lalu Ambil Tugas.', ts: jamSekarang() }];
+        chat = [{ id: 'init', from: 'bot', text: 'Bot siap. Klik API PR untuk token prsa_..., lalu Ambil Tugas.', ts: jamSekarang() }];
       }
       document.getElementById('serviceId').value = state.service_id || 2;
       document.getElementById('account').value = state.account || 'dens3912';
@@ -210,6 +214,12 @@
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function fmtReward(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n === 0) return '-';
+      return n < 1 ? n.toFixed(4).replace(/0+$/, '').replace(/\.$/, '') : String(n);
     }
 
     function pushChat(from, text, actions = []) {
@@ -286,6 +296,8 @@
     function renderAll() {
       updateBadge();
       document.getElementById('statDone').textContent = String(state.done || 0);
+      const earnedNum = Number(state.earned_total || 0);
+      document.getElementById('statEarn').textContent = earnedNum > 0 ? fmtReward(earnedNum) : '0';
       const pendingCount = state.queue.filter(x => x.status === 'on_check').length;
       document.getElementById('statCheck').textContent = String(pendingCount);
 
@@ -294,12 +306,17 @@
         activeCard.innerHTML = `<div class="mut">Belum ada tugas aktif. Tekan <b>Ambil Tugas</b>.</div>`;
       } else {
         const t = state.active;
+        const rewardText = t.reward != null && t.reward !== '' ? ` · reward: ${fmtReward(t.reward)}` : '';
         activeCard.innerHTML = `
-          <div style="font-weight:700;margin-bottom:6px">Order #${esc(t.order_id)} <span class="mut">(${esc(t.account)})</span></div>
+          <div style="font-weight:700;margin-bottom:6px">Order #${esc(t.order_id)} <span class="mut">(${esc(t.account)}${esc(rewardText)})</span></div>
           <div class="mut" style="margin-bottom:10px;word-break:break-all">${esc(t.url || '-')}</div>
           <div class="row">
             ${t.url ? `<a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Buka Tugas</a>` : ''}
             <button class="warn" style="flex:1" onclick="kirimVerifDanLanjut()">Kirim Verif & Lanjut</button>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button class="danger" style="flex:1" onclick="laporkanLinkRusak()">Link Rusak</button>
+            <button class="sec" style="flex:1" onclick="abaikanTugas()">Abaikan</button>
           </div>
         `;
       }
@@ -314,7 +331,7 @@
           <div class="item">
             <div>
               <b>#${esc(item.order_id)}</b> <span class="mut">(${esc(item.account)})</span><br>
-              <span class="mut">${esc(item.status)}</span>
+              <span class="mut">${esc(item.status)}${item.reward != null ? ` · ${esc(fmtReward(item.reward))}` : ''}</span>
             </div>
             ${item.status === 'on_check'
               ? `<button class="ok" style="padding:7px 10px;font-size:12px" onclick="verifItem('${esc(item.order_id)}','${esc(item.account)}')">Cek Hasil</button>`
@@ -401,8 +418,11 @@
           state.base_url = d.base_url;
           document.getElementById('baseUrl').value = d.base_url;
         }
+        const trafficUsd = Number(d.stats?.totalTrafficEarnedUsd || 0);
+        if (trafficUsd > Number(state.earned_total || 0)) state.earned_total = trafficUsd;
         saveState();
         updateBadge();
+        renderAll();
         setBot('ok', 'Server aktif', `Token: ${state.token_configured ? 'tersambung' : 'belum diset'}`);
         pushChat('bot', `Status: token_configured=${state.token_configured}, source=${state.token_source}, base_url=${d.base_url || '-'}`);
       } catch (e) {
@@ -465,7 +485,7 @@
         saveState();
         renderAll();
         setBot('ok', `Tugas #${orderId} siap`, 'Buka link lalu kirim verifikasi');
-        pushChat('bot', `Tugas #${orderId} diterima.`, [
+        pushChat('bot', `Tugas #${orderId} diterima${t.reward != null ? ` (reward: ${fmtReward(t.reward)})` : ''}.`, [
           ...(t.url ? [{ type: 'link', label: 'Buka', url: t.url }] : []),
           { type: 'check', label: 'Verif', orderId: String(orderId), account: state.account }
         ]);
@@ -481,7 +501,7 @@
       const cur = state.active;
       state.active = null;
       if (!state.queue.some(x => x.order_id === cur.order_id && x.account === cur.account)) {
-        state.queue.unshift({ order_id: cur.order_id, account: cur.account, status: 'on_check' });
+        state.queue.unshift({ order_id: cur.order_id, account: cur.account, reward: cur.reward ?? null, status: 'on_check' });
       }
       saveState();
       renderAll();
@@ -489,6 +509,48 @@
         { type: 'check', label: 'Cek Hasil', orderId: cur.order_id, account: cur.account }
       ]);
       verifItem(cur.order_id, cur.account);
+    }
+
+    async function laporkanLinkRusak() {
+      if (!state.active) return;
+      const cur = state.active;
+      setErr('');
+      setBot('busy', `Melaporkan link rusak #${cur.order_id}...`, cur.account);
+      pushChat('me', `/cancel #${cur.order_id}`);
+      try {
+        const qs = new URLSearchParams({ order_id: cur.order_id, account_identity: cur.account });
+        await apiReq(`${API.cancel}?${qs.toString()}`);
+        state.active = null;
+        saveState();
+        renderAll();
+        setBot('err', `Link #${cur.order_id} ditandai rusak`, 'Siap ambil tugas baru');
+        pushChat('bot', `Order #${cur.order_id} dibatalkan (link rusak).`);
+      } catch (e) {
+        setErr(`Error: ${e.message}`);
+        setBot('err', `Gagal lapor link rusak #${cur.order_id}`, e.message);
+        pushChat('bot', `Gagal lapor link rusak #${cur.order_id}: ${e.message}`);
+      }
+    }
+
+    async function abaikanTugas() {
+      if (!state.active) return;
+      const cur = state.active;
+      setErr('');
+      setBot('busy', `Mengabaikan #${cur.order_id}...`, cur.account);
+      pushChat('me', `/ignore #${cur.order_id}`);
+      try {
+        const qs = new URLSearchParams({ order_id: cur.order_id, account_identity: cur.account });
+        await apiReq(`${API.ignore}?${qs.toString()}`);
+        state.active = null;
+        saveState();
+        renderAll();
+        setBot('ok', `Order #${cur.order_id} diabaikan`, 'Siap ambil tugas baru');
+        pushChat('bot', `Order #${cur.order_id} diabaikan.`);
+      } catch (e) {
+        setErr(`Error: ${e.message}`);
+        setBot('err', `Gagal abaikan #${cur.order_id}`, e.message);
+        pushChat('bot', `Gagal abaikan #${cur.order_id}: ${e.message}`);
+      }
     }
 
     async function verifItem(orderId, account) {
@@ -503,7 +565,9 @@
         if (item) item.status = st;
         if (st === 'completed' || st === 'done' || st === 'approved') {
           state.done = (state.done || 0) + 1;
-          setBot('ok', `Order #${orderId} berhasil`, 'Saldo/reward tercatat');
+          const rw = Number(d.reward ?? d.earned ?? item?.reward ?? 0);
+          if (Number.isFinite(rw) && rw > 0) state.earned_total = Number((Number(state.earned_total || 0) + rw).toFixed(6));
+          setBot('ok', `Order #${orderId} berhasil`, 'Reward tercatat');
           pushChat('bot', `Order #${orderId} selesai (completed).`);
         } else {
           setBot('busy', `Order #${orderId}: ${st}`, 'Masih dicek server');
