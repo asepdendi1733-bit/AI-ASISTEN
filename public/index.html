@@ -1,142 +1,327 @@
 <!doctype html>
 <html lang="id">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PR.SOCIAL AI V4 — Full Version</title>
-  <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#2563eb" />
-  <link rel="stylesheet" href="/styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tugas 1 Layar</title>
+  <style>
+    :root{--bg:#0b0f17;--card:#141b29;--line:#263248;--txt:#e5e7eb;--mut:#94a3b8;--pri:#2563eb;--ok:#16a34a;--warn:#d97706}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,sans-serif;padding:14px}
+    .wrap{max-width:480px;margin:0 auto;display:grid;gap:12px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+    .row{display:flex;gap:8px;align-items:center}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1320;color:var(--txt);font-size:14px}
+    button{border:0;border-radius:10px;padding:11px 12px;font-weight:600;font-size:14px;color:#fff;background:var(--pri);cursor:pointer}
+    button.sec{background:#233047}
+    button.ok{background:var(--ok)}
+    button.warn{background:var(--warn)}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .stat{background:#0d1320;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+    .stat small{display:block;color:var(--mut);font-size:11px}
+    .stat b{font-size:16px}
+    .mut{color:var(--mut);font-size:13px}
+    .err{color:#fca5a5;font-size:13px;min-height:18px;margin-top:6px}
+    a.btn{display:inline-block;text-decoration:none;background:#1d4ed8;color:#fff;padding:10px 12px;border-radius:10px;font-weight:600;font-size:14px}
+    .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+    .item:first-child{border-top:0}
+
+    /* Animasi Robot */
+    .bot-bar{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .bot-wrap{width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;background:#0d1320;border:1px solid var(--line);border-radius:16px}
+    .bot-svg{width:54px;height:54px;animation:botFloat 2.8s ease-in-out infinite}
+    .bot-antenna{transform-origin:32px 14px;animation:antWiggle 3.2s ease-in-out infinite}
+    .bot-eye{transform-origin:center;animation:eyeBlink 4.2s infinite}
+    .bot-arm-l{transform-origin:14px 39px;animation:armWave 2.6s ease-in-out infinite}
+    .bot-arm-r{transform-origin:50px 39px;animation:armWave 2.6s ease-in-out infinite reverse}
+
+    .bot-busy .bot-svg{animation:botBounce .55s ease-in-out infinite}
+    .bot-ok .bot-svg{animation:botHop .65s ease-out 2}
+    .bot-err .bot-svg{animation:botShake .38s ease-in-out 2}
+
+    @keyframes botFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    @keyframes botBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.04)}}
+    @keyframes botHop{0%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
+    @keyframes botShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+    @keyframes antWiggle{0%,100%{transform:rotate(0deg)}50%{transform:rotate(9deg)}}
+    @keyframes eyeBlink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+    @keyframes armWave{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-14deg)}}
+  </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">PR.SOCIAL AI V4 <span class="muted">Manual Task Manager</span></div>
-    <div style="display:flex;gap:8px;align-items:center;">
-      <span id="tokenBadge" class="badge warn">Token: Checking</span>
-      <span id="apiBadge" class="badge">API: -</span>
+<div class="wrap">
+  <div class="card">
+    <div class="bot-bar" id="botBar">
+      <div class="bot-wrap">
+        <svg class="bot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <g class="bot-antenna">
+            <line x1="32" y1="6" x2="32" y2="15" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="32" cy="6" r="3.5" fill="#60a5fa"/>
+          </g>
+          <g class="bot-arm-l">
+            <rect x="6" y="34" width="8" height="14" rx="4" fill="#334155"/>
+          </g>
+          <g class="bot-arm-r">
+            <rect x="50" y="34" width="8" height="14" rx="4" fill="#334155"/>
+          </g>
+          <rect x="14" y="15" width="36" height="32" rx="12" fill="#e2e8f0"/>
+          <rect x="20" y="22" width="24" height="16" rx="7" fill="#0f172a"/>
+          <circle class="bot-eye" cx="27" cy="30" r="3.2" fill="#38bdf8"/>
+          <circle class="bot-eye" cx="37" cy="30" r="3.2" fill="#38bdf8"/>
+          <path id="botMouth" d="M27 42 Q32 45 37 42" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="22" y="48" width="20" height="8" rx="4" fill="#94a3b8"/>
+        </svg>
+      </div>
+      <div>
+        <b id="botTitle">Siap ambil tugas</b>
+        <div class="mut" id="botSub">Mode 1 layar · non-blokir verif</div>
+      </div>
     </div>
-  </header>
 
-  <nav class="nav" id="navTabs">
-    <button data-tab="settings" class="active">Pengaturan API</button>
-    <button data-tab="dashboard">Dashboard</button>
-    <button data-tab="accounts">Akun</button>
-    <button data-tab="tasks">Tugas (Batch/Single)</button>
-    <button data-tab="traffic">Website Traffic</button>
-    <button data-tab="logs">Riwayat & Status</button>
-  </nav>
+    <div class="grid2" style="margin-bottom:8px">
+      <input id="svc" value="2" inputmode="numeric" placeholder="service_id">
+      <input id="acc" value="dens3912" placeholder="account">
+    </div>
+    <div class="stats">
+      <div class="stat"><small>Saldo</small><b id="saldo">-</b></div>
+      <div class="stat"><small>Berhasil</small><b id="doneCount">0</b></div>
+      <div class="stat"><small>Verif</small><b id="verifCount">0</b></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="sec" style="flex:1" onclick="cekSaldo()">Cek Saldo</button>
+      <button id="btnAmbil" style="flex:2" onclick="ambilTugas()">Ambil Tugas</button>
+    </div>
+    <div id="err" class="err"></div>
+  </div>
 
-  <main class="container">
-    <div id="banner" class="notice">Mode pemantauan manual aktif. Eksekusi like/follow/join/kunjungan dilakukan manual oleh pengguna.</div>
+  <div class="card" id="activeBox"></div>
 
-    <section id="tab-settings" class="tab active">
-      <div class="card">
-        <h3>Tempel API Key PR.SOCIAL (Vault Terenkripsi di Backend)</h3>
-        <p class="muted">Tidak perlu edit <code>.env</code> manual. Token disimpan terenkripsi AES-256-GCM di <code>data/pr_social_v4.json</code> dan tidak pernah dikirim ke frontend.</p>
-        <div class="row">
-          <input id="apiTokenInput" type="password" placeholder="Tempel prsa_..." autocomplete="off" />
-          <button id="btnToggleMask" class="btn secondary" type="button">Lihat</button>
-        </div>
-        <div class="row">
-          <input id="baseUrlInput" type="text" value="https://api.pr.social/api/v1" placeholder="Base URL" />
-          <input id="programHeaderInput" type="text" placeholder="X-PR-Program (opsional, mis: fleetbox/1.3.0)" />
-        </div>
-        <div class="row">
-          <button id="btnSaveToken" class="btn" type="button">Simpan API Key</button>
-          <button id="btnTestHealth" class="btn secondary" type="button">Tes /health</button>
-          <button id="btnClearToken" class="btn danger" type="button">Hapus Token</button>
-        </div>
-        <div id="tokenInfo" class="muted">Status: memuat...</div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <b>Sedang Verifikasi (Non-Blokir)</b>
+      <button class="sec" style="padding:5px 9px;font-size:12px" onclick="bersihkanDone()">Hapus Selesai</button>
+    </div>
+    <div id="verifList" class="mut">Kosong</div>
+  </div>
+</div>
+
+<script>
+const BASE = location.origin;
+const ROUTES = {
+  getOrder: '/getOrder',
+  check: '/check',
+  balance: '/balance'
+};
+const COOLDOWN_MS = 15000;
+
+let lastAmbil = 0;
+let state = JSON.parse(localStorage.getItem('pr_ready_v1') || 'null') || {
+  svc: '2',
+  acc: 'dens3912',
+  saldo: '-',
+  doneCount: 0,
+  active: null,
+  verif: []
+};
+
+const svcEl = document.getElementById('svc');
+const accEl = document.getElementById('acc');
+const errEl = document.getElementById('err');
+const btnAmbil = document.getElementById('btnAmbil');
+const botBar = document.getElementById('botBar');
+const botTitle = document.getElementById('botTitle');
+const botSub = document.getElementById('botSub');
+const botMouth = document.getElementById('botMouth');
+
+svcEl.value = state.svc || '2';
+accEl.value = state.acc || 'dens3912';
+
+function setBot(mode, title, sub) {
+  botBar.classList.remove('bot-busy', 'bot-ok', 'bot-err');
+  if (mode) botBar.classList.add('bot-' + mode);
+  if (title) botTitle.textContent = title;
+  if (sub) botSub.textContent = sub;
+  if (mode === 'err') botMouth.setAttribute('d', 'M27 44 Q32 40 37 44');
+  else if (mode === 'ok') botMouth.setAttribute('d', 'M26 41 Q32 47 38 41');
+  else botMouth.setAttribute('d', 'M27 42 Q32 45 37 42');
+}
+
+function save() {
+  state.svc = (svcEl.value || '2').trim();
+  state.acc = (accEl.value || 'dens3912').trim();
+  localStorage.setItem('pr_ready_v1', JSON.stringify(state));
+  render();
+}
+
+function bodyPayload(extra = {}) {
+  const account = (accEl.value || 'dens3912').trim();
+  return {
+    service_id: Number((svcEl.value || '2').trim()),
+    account,
+    account_identity: account,
+    ...extra
+  };
+}
+
+async function cekSaldo() {
+  errEl.textContent = '';
+  setBot('busy', 'Mengecek saldo...', 'Menghubungi server');
+  try {
+    const acc = encodeURIComponent((accEl.value || 'dens3912').trim());
+    const r = await fetch(`${BASE}${ROUTES.balance}?account=${acc}`, { credentials: 'include' });
+    const d = await r.json();
+    const val = d?.balance ?? d?.saldo ?? d?.data?.balance ?? d?.worker?.balance;
+    if (!r.ok || val === undefined) {
+      errEl.textContent = d?.error || 'Saldo belum tersedia di endpoint /balance.';
+      setBot('err', 'Saldo gagal dicek', 'Periksa endpoint /balance');
+      return;
+    }
+    state.saldo = String(val);
+    save();
+    setBot('ok', 'Saldo terbarui', `Akun ${state.acc}`);
+  } catch (e) {
+    errEl.textContent = `Cek saldo gagal: ${e.message}`;
+    setBot('err', 'Koneksi bermasalah', 'Coba lagi sebentar');
+  }
+}
+
+async function ambilTugas() {
+  const now = Date.now();
+  if (now - lastAmbil < COOLDOWN_MS) {
+    const sisa = Math.ceil((COOLDOWN_MS - (now - lastAmbil)) / 1000);
+    errEl.textContent = `Jeda ${sisa} detik lagi.`;
+    setBot('err', 'Masih jeda aman', `Tunggu ${sisa} detik`);
+    return;
+  }
+  errEl.textContent = '';
+  btnAmbil.disabled = true;
+  lastAmbil = now;
+  setBot('busy', 'Mengambil tugas...', `Service ${svcEl.value || 2}`);
+
+  try {
+    const r = await fetch(`${BASE}${ROUTES.getOrder}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(bodyPayload())
+    });
+    const d = await r.json();
+    const src = d?.order || d?.data || d || {};
+    const err = d?.error || src?.error;
+    if (!r.ok || err) {
+      errEl.textContent = `Error: ${err || r.status}`;
+      setBot('err', 'Gagal ambil tugas', String(err || r.status));
+      return;
+    }
+    state.active = {
+      order_id: src.order_id ?? src.id ?? Date.now(),
+      url: src.url ?? src.link ?? '',
+      reward: src.reward ?? d?.reward ?? ''
+    };
+    save();
+    setBot('ok', 'Tugas siap!', `Order #${state.active.order_id}`);
+  } catch (e) {
+    errEl.textContent = `Ambil gagal: ${e.message}`;
+    setBot('err', 'Ambil gagal', 'Cek koneksi server');
+  } finally {
+    btnAmbil.disabled = false;
+  }
+}
+
+async function kirimVerif() {
+  if (!state.active) return;
+  const task = state.active;
+  errEl.textContent = '';
+
+  state.verif.unshift({
+    ...task,
+    status: 'on_check',
+    at: new Date().toLocaleTimeString('id-ID')
+  });
+  state.active = null;
+  save();
+  setBot('busy', 'Kirim verif...', `Order #${task.order_id} lanjut antrean`);
+
+  try {
+    const r = await fetch(`${BASE}${ROUTES.check}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(bodyPayload({ order_id: task.order_id }))
+    });
+    const d = await r.json();
+    const status = d?.status || (d?.ok ? 'on_check' : 'error');
+    state.verif = state.verif.map(x =>
+      String(x.order_id) === String(task.order_id) ? { ...x, status } : x
+    );
+    if (['done', 'settled', 'approved', 'paid'].includes(String(status).toLowerCase())) {
+      state.doneCount += 1;
+      setBot('ok', 'Tugas terverifikasi!', 'Bisa lanjut ambil lagi');
+    } else {
+      setBot('ok', 'Masuk verifikasi', 'Tetap bisa ambil tugas baru');
+    }
+    save();
+  } catch {
+    setBot('ok', 'Antrean disimpan', 'Tidak mengunci tugas baru');
+  }
+}
+
+function tandaiBerhasil(orderId) {
+  state.verif = state.verif.map(x =>
+    String(x.order_id) === String(orderId) ? { ...x, status: 'done' } : x
+  );
+  state.doneCount += 1;
+  save();
+  setBot('ok', 'Ditandai berhasil!', `Order #${orderId}`);
+}
+
+function bersihkanDone() {
+  state.verif = state.verif.filter(x => x.status !== 'done');
+  save();
+}
+
+function render() {
+  document.getElementById('saldo').textContent = state.saldo;
+  document.getElementById('doneCount').textContent = state.doneCount;
+  document.getElementById('verifCount').textContent = state.verif.filter(x => x.status !== 'done').length;
+
+  const box = document.getElementById('activeBox');
+  if (!state.active) {
+    box.innerHTML = '<div class="mut">Belum ada tugas aktif. Tekan <b>Ambil Tugas</b>.</div>';
+  } else {
+    const t = state.active;
+    box.innerHTML = `
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <b>Order #${t.order_id}</b>
+        <span class="mut">${t.reward ? 'Reward: ' + t.reward : 'Siap dikerjakan'}</span>
       </div>
-    </section>
-
-    <section id="tab-dashboard" class="tab">
-      <div class="grid">
-        <div class="card"><div class="muted">Settled Reports</div><div class="stat-val" id="statSettled">0</div></div>
-        <div class="card"><div class="muted">Instagram On Check</div><div class="stat-val" id="statOnCheck">0</div></div>
-        <div class="card"><div class="muted">Traffic Delivered</div><div class="stat-val" id="statTrafficDel">0</div></div>
-        <div class="card"><div class="muted">Traffic Earned (USD)</div><div class="stat-val" id="statTrafficUsd">0</div></div>
+      <div class="row">
+        ${t.url ? `<a class="btn" href="${t.url}" target="_blank" rel="noopener">Buka Tugas</a>` : ''}
+        <button class="warn" style="flex:1" onclick="kirimVerif()">Kirim Verif & Lanjut</button>
       </div>
-      <div class="card">
-        <h3>Layanan Aktif (/services)</h3>
-        <div class="row"><button class="btn secondary" id="btnRefreshServices">Muat Layanan</button></div>
-        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Nama</th><th>Platform</th><th>Action</th><th>Reward</th><th>Available</th><th>Delay</th></tr></thead><tbody id="servicesBody"></tbody></table></div>
-      </div>
-    </section>
+    `;
+  }
 
-    <section id="tab-accounts" class="tab">
-      <div class="card">
-        <h3>Kelola Akun (/accounts & /accounts/add)</h3>
-        <div class="row">
-          <input id="accPlatform" placeholder="platform (tiktok, instagram, telegram)" value="tiktok" />
-          <input id="accUsernames" placeholder="username1, @user2, https://..." />
-          <button class="btn" id="btnAddAccounts">Link Akun</button>
-        </div>
-        <div class="row">
-          <button class="btn secondary" id="btnListAccounts">Daftar Akun</button>
-          <button class="btn secondary" id="btnIgConfirm">Cek Konfirmasi IG</button>
-          <button class="btn secondary" id="btnIgLimits">Cek Limits IG</button>
-          <button class="btn danger" id="btnUnlinkAccounts">Unlink Akun</button>
-        </div>
-        <div class="table-wrap"><table><thead><tr><th>Platform</th><th>Username</th><th>Status</th><th>Check</th><th>Tasks</th></tr></thead><tbody id="accountsBody"></tbody></table></div>
-      </div>
-    </section>
+  const list = document.getElementById('verifList');
+  if (!state.verif.length) {
+    list.innerHTML = '<div class="mut">Kosong</div>';
+    return;
+  }
+  list.innerHTML = state.verif.slice(0, 15).map(x => `
+    <div class="item">
+      <div><b>#${x.order_id}</b> <span class="mut">(${x.status} · ${x.at || ''})</span></div>
+      ${x.status !== 'done'
+        ? `<button class="ok" style="padding:5px 9px;font-size:12px" onclick="tandaiBerhasil('${x.order_id}')">Berhasil</button>`
+        : '<span class="mut">Selesai</span>'}
+    </div>
+  `).join('');
+}
 
-    <section id="tab-tasks" class="tab">
-      <div class="card">
-        <h3>Mode Batch (/getOrders & /report)</h3>
-        <div class="row">
-          <input id="batchServiceId" type="number" placeholder="service_id" value="12" />
-          <input id="batchCount" type="number" placeholder="count (max 200)" value="10" />
-          <button class="btn" id="btnBatchGet">Ambil Batch</button>
-          <button class="btn secondary" id="btnBatchReport">Report Batch</button>
-        </div>
-        <h3>Mode Single (/getOrder, /check, /ignore, /cancel)</h3>
-        <div class="row">
-          <input id="singleServiceId" type="number" placeholder="service_id" value="12" />
-          <input id="singleAccount" placeholder="account_identity" />
-          <button class="btn" id="btnSingleGet">Ambil Single</button>
-          <button class="btn secondary" id="btnSingleCheck">Check</button>
-          <button class="btn warn" id="btnSingleIgnore">Ignore</button>
-          <button class="btn danger" id="btnSingleCancel">Cancel (Link Rusak)</button>
-        </div>
-        <div class="table-wrap"><table><thead><tr><th>Order ID</th><th>Account</th><th>Hold Days</th><th>Status</th><th>URL</th></tr></thead><tbody id="assignmentsBody"></tbody></table></div>
-      </div>
-    </section>
-
-    <section id="tab-traffic" class="tab">
-      <div class="card">
-        <h3>Website Traffic API</h3>
-        <div class="row">
-          <input id="trafficServiceIds" placeholder="service_ids CSV (opsional, mis: 630,4920)" />
-          <button class="btn secondary" id="btnTrafficServices">Layanan Traffic</button>
-          <button class="btn secondary" id="btnTrafficOrders">Order Tersedia</button>
-          <button class="btn secondary" id="btnTrafficTaken">Order Diambil</button>
-        </div>
-        <div class="row">
-          <input id="trafficOrderIds" placeholder="order_ids CSV (mis: 2114901)" />
-          <button class="btn" id="btnTrafficTake">Take</button>
-          <button class="btn warn" id="btnTrafficRelease">Release</button>
-        </div>
-        <div class="row">
-          <input id="trafficReportOrderId" type="number" placeholder="order_id" />
-          <input id="trafficReportDelivered" type="number" placeholder="delivered (kumulatif)" />
-          <select id="trafficReportDone"><option value="false">done: false</option><option value="true">done: true</option></select>
-          <button class="btn" id="btnTrafficReport">Kirim Report Traffic</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="tab-logs" class="tab">
-      <div class="card">
-        <h3>Riwayat Aktivitas & Response Terakhir</h3>
-        <div class="row"><button class="btn secondary" id="btnRefreshLogs">Refresh Logs</button></div>
-        <pre id="outputJson">{}</pre>
-        <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Tipe</th><th>Detail</th></tr></thead><tbody id="logsBody"></tbody></table></div>
-      </div>
-    </section>
-  </main>
-
-  <script src="/app.js"></script>
+svcEl.addEventListener('change', save);
+accEl.addEventListener('change', save);
+render();
+</script>
 </body>
 </html>
