@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PR.SOCIAL AI V4 — Full Version</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">PR.SOCIAL AI V4 <span class="muted">Manual Task Manager</span></div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span id="tokenBadge" class="badge warn">Token: Checking</span>
+      <span id="apiBadge" class="badge">API: -</span>
+    </div>
+  </header>
+
+  <nav class="nav" id="navTabs">
+    <button data-tab="settings" class="active">Pengaturan API</button>
+    <button data-tab="dashboard">Dashboard</button>
+    <button data-tab="accounts">Akun</button>
+    <button data-tab="tasks">Tugas (Batch/Single)</button>
+    <button data-tab="traffic">Website Traffic</button>
+    <button data-tab="logs">Riwayat & Status</button>
+  </nav>
+
+  <main class="container">
+    <div id="banner" class="notice">Mode pemantauan manual aktif. Eksekusi like/follow/join/kunjungan dilakukan manual oleh pengguna.</div>
+
+    <section id="tab-settings" class="tab active">
+      <div class="card">
+        <h3>Tempel API Key PR.SOCIAL (Vault Terenkripsi di Backend)</h3>
+        <p class="muted">Tidak perlu edit <code>.env</code> manual. Token disimpan terenkripsi AES-256-GCM di <code>data/pr_social_v4.json</code> dan tidak pernah dikirim ke frontend.</p>
+        <div class="row">
+          <input id="apiTokenInput" type="password" placeholder="Tempel prsa_..." autocomplete="off" />
+          <button id="btnToggleMask" class="btn secondary" type="button">Lihat</button>
+        </div>
+        <div class="row">
+          <input id="baseUrlInput" type="text" value="https://api.pr.social/api/v1" placeholder="Base URL" />
+          <input id="programHeaderInput" type="text" placeholder="X-PR-Program (opsional, mis: fleetbox/1.3.0)" />
+        </div>
+        <div class="row">
+          <button id="btnSaveToken" class="btn" type="button">Simpan API Key</button>
+          <button id="btnTestHealth" class="btn secondary" type="button">Tes /health</button>
+          <button id="btnClearToken" class="btn danger" type="button">Hapus Token</button>
+        </div>
+        <div id="tokenInfo" class="muted">Status: memuat...</div>
+      </div>
+    </section>
+
+    <section id="tab-dashboard" class="tab">
+      <div class="grid">
+        <div class="card"><div class="muted">Settled Reports</div><div class="stat-val" id="statSettled">0</div></div>
+        <div class="card"><div class="muted">Instagram On Check</div><div class="stat-val" id="statOnCheck">0</div></div>
+        <div class="card"><div class="muted">Traffic Delivered</div><div class="stat-val" id="statTrafficDel">0</div></div>
+        <div class="card"><div class="muted">Traffic Earned (USD)</div><div class="stat-val" id="statTrafficUsd">0</div></div>
+      </div>
+      <div class="card">
+        <h3>Layanan Aktif (/services)</h3>
+        <div class="row"><button class="btn secondary" id="btnRefreshServices">Muat Layanan</button></div>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Nama</th><th>Platform</th><th>Action</th><th>Reward</th><th>Available</th><th>Delay</th></tr></thead><tbody id="servicesBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="tab-accounts" class="tab">
+      <div class="card">
+        <h3>Kelola Akun (/accounts & /accounts/add)</h3>
+        <div class="row">
+          <input id="accPlatform" placeholder="platform (tiktok, instagram, telegram)" value="tiktok" />
+          <input id="accUsernames" placeholder="username1, @user2, https://..." />
+          <button class="btn" id="btnAddAccounts">Link Akun</button>
+        </div>
+        <div class="row">
+          <button class="btn secondary" id="btnListAccounts">Daftar Akun</button>
+          <button class="btn secondary" id="btnIgConfirm">Cek Konfirmasi IG</button>
+          <button class="btn secondary" id="btnIgLimits">Cek Limits IG</button>
+          <button class="btn danger" id="btnUnlinkAccounts">Unlink Akun</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Platform</th><th>Username</th><th>Status</th><th>Check</th><th>Tasks</th></tr></thead><tbody id="accountsBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="tab-tasks" class="tab">
+      <div class="card">
+        <h3>Mode Batch (/getOrders & /report)</h3>
+        <div class="row">
+          <input id="batchServiceId" type="number" placeholder="service_id" value="12" />
+          <input id="batchCount" type="number" placeholder="count (max 200)" value="10" />
+          <button class="btn" id="btnBatchGet">Ambil Batch</button>
+          <button class="btn secondary" id="btnBatchReport">Report Batch</button>
+        </div>
+        <h3>Mode Single (/getOrder, /check, /ignore, /cancel)</h3>
+        <div class="row">
+          <input id="singleServiceId" type="number" placeholder="service_id" value="12" />
+          <input id="singleAccount" placeholder="account_identity" />
+          <button class="btn" id="btnSingleGet">Ambil Single</button>
+          <button class="btn secondary" id="btnSingleCheck">Check</button>
+          <button class="btn warn" id="btnSingleIgnore">Ignore</button>
+          <button class="btn danger" id="btnSingleCancel">Cancel (Link Rusak)</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Order ID</th><th>Account</th><th>Hold Days</th><th>Status</th><th>URL</th></tr></thead><tbody id="assignmentsBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="tab-traffic" class="tab">
+      <div class="card">
+        <h3>Website Traffic API</h3>
+        <div class="row">
+          <input id="trafficServiceIds" placeholder="service_ids CSV (opsional, mis: 630,4920)" />
+          <button class="btn secondary" id="btnTrafficServices">Layanan Traffic</button>
+          <button class="btn secondary" id="btnTrafficOrders">Order Tersedia</button>
+          <button class="btn secondary" id="btnTrafficTaken">Order Diambil</button>
+        </div>
+        <div class="row">
+          <input id="trafficOrderIds" placeholder="order_ids CSV (mis: 2114901)" />
+          <button class="btn" id="btnTrafficTake">Take</button>
+          <button class="btn warn" id="btnTrafficRelease">Release</button>
+        </div>
+        <div class="row">
+          <input id="trafficReportOrderId" type="number" placeholder="order_id" />
+          <input id="trafficReportDelivered" type="number" placeholder="delivered (kumulatif)" />
+          <select id="trafficReportDone"><option value="false">done: false</option><option value="true">done: true</option></select>
+          <button class="btn" id="btnTrafficReport">Kirim Report Traffic</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-logs" class="tab">
+      <div class="card">
+        <h3>Riwayat Aktivitas & Response Terakhir</h3>
+        <div class="row"><button class="btn secondary" id="btnRefreshLogs">Refresh Logs</button></div>
+        <pre id="outputJson">{}</pre>
+        <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>Tipe</th><th>Detail</th></tr></thead><tbody id="logsBody"></tbody></table></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
