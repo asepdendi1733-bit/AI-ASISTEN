@@ -36,6 +36,21 @@
     .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
     .item:first-child{border-top:0}
     .hidden{display:none}
+
+    /* Maskot Anime Joget */
+    .hero-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .mascot-box{width:64px;height:64px;flex:0 0 64px;border-radius:16px;background:#0d1320;border:1px solid var(--line);overflow:hidden;display:grid;place-items:center}
+    .mascot-dance{width:64px;height:64px;object-fit:cover;transform-origin:bottom center;animation:joget .75s ease-in-out infinite alternate}
+    .mascot-busy{animation:jogetFast .36s ease-in-out infinite alternate}
+    @keyframes joget{
+      0%{transform:translateY(0) rotate(-4deg) scale(1)}
+      100%{transform:translateY(-4px) rotate(4deg) scale(1.04)}
+    }
+    @keyframes jogetFast{
+      0%{transform:translateY(0) rotate(-7deg) scale(1.02)}
+      100%{transform:translateY(-7px) rotate(7deg) scale(1.08)}
+    }
+
     .tg-box{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:#0e1621;border:1px solid #1f2b3d}
     .tg-msg{max-width:90%;background:#182533;border:1px solid #243447;border-radius:12px 12px 12px 4px;padding:8px 10px;font-size:13px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
     .tg-msg.me{align-self:flex-end;background:#2b5278;border-color:#3a6a99;border-radius:12px 12px 4px 12px}
@@ -47,14 +62,28 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <div class="row">
-          <b>Chat Bot</b>
-          <span id="tokenBadge" class="badge warn">Token: cek...</span>
+      <div class="hero-head">
+        <div class="mascot-box">
+          <img
+            id="mascotImg"
+            src="/mascot.png?v=1"
+            alt="Mascot Anime"
+            class="mascot-dance"
+            onerror="this.onerror=null;this.src='image_generation_content/6875248038829491811';"
+          />
         </div>
-        <div class="row">
-          <button class="sec" style="padding:5px 9px;font-size:12px" onclick="toggleSettings()">API PR</button>
-          <button class="sec" style="padding:5px 9px;font-size:12px" onclick="bersihkanChat()">Bersihkan</button>
+        <div style="flex:1;min-width:0">
+          <div class="row" style="justify-content:space-between">
+            <div class="row">
+              <b>Chat Bot</b>
+              <span id="tokenBadge" class="badge warn">Token: cek...</span>
+            </div>
+            <div class="row">
+              <button class="sec" style="padding:5px 9px;font-size:12px" onclick="toggleSettings()">API PR</button>
+              <button class="sec" style="padding:5px 9px;font-size:12px" onclick="bersihkanChat()">Bersihkan</button>
+            </div>
+          </div>
+          <div class="mut" id="mascotStatus" style="margin-top:4px">Maskot aktif · siap bantu ambil tugas</div>
         </div>
       </div>
       <div class="tg-box" id="tgChat"></div>
@@ -127,8 +156,8 @@
       ignore: '/api/ignore',
       cancel: '/api/cancel'
     };
-    const STORAGE_KEY = 'ai_asisten_v4_ui_v5';
-    const CHAT_KEY = 'ai_asisten_v4_chat_v5';
+    const STORAGE_KEY = 'ai_asisten_v4_ui_v6';
+    const CHAT_KEY = 'ai_asisten_v4_chat_v6';
 
     let state = {
       batch_size: 30,
@@ -174,6 +203,12 @@
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function setMascotState(isBusy, label) {
+      const img = document.getElementById('mascotImg');
+      img.classList.toggle('mascot-busy', Boolean(isBusy));
+      if (label) document.getElementById('mascotStatus').textContent = label;
     }
 
     function pushChat(from, text, actions = []) {
@@ -257,7 +292,7 @@
             <button class="warn" style="flex:1" onclick="kirimVerifDanLanjut()">Kirim Verif & Lanjut</button>
           </div>
           <div class="row" style="margin-top:8px">
-            <button class="danger" style="flex:1" onclick="laporkanLinkRusak()">Link Rusak</button>
+            <button class="danger" id="btnBrokenLink" style="flex:1" onclick="laporkanLinkRusak()">Link Rusak</button>
             <button class="sec" style="flex:1" onclick="abaikanTugas()">Abaikan</button>
           </div>
         `;
@@ -310,6 +345,7 @@
       syncInputs();
       const apiToken = document.getElementById('apiToken').value.trim();
       setErr('');
+      setMascotState(true, 'Menyimpan token...');
       try {
         const d = await apiReq(API.saveToken, {
           method: 'POST',
@@ -322,8 +358,10 @@
         document.getElementById('cfgMsg').textContent = `Tersimpan (${state.token_masked || 'OK'})`;
         saveState();
         await cekMeta();
+        setMascotState(false, 'Token tersimpan');
       } catch (e) {
         setErr(e.message);
+        setMascotState(false, 'Gagal simpan token');
       }
     }
 
@@ -364,6 +402,7 @@
       busy = true;
       stopFlag = false;
       syncButtons();
+      setMascotState(true, `Menarik ${state.batch_size} tugas dari API Key...`);
       pushChat('me', `/ambil_apikey batch=${state.batch_size} svc=${state.service_id}`);
 
       try {
@@ -391,9 +430,11 @@
         saveState();
         renderAll();
         pushChat('bot', `API Key: terambil ${fetched} tugas (+${added} masuk bot). Antrean: ${state.botQueue.length}.`);
+        setMascotState(false, `Antrean siap: ${state.botQueue.length} tugas`);
       } catch (e) {
         setErr(e.message);
         pushChat('bot', `Error API Key: ${e.message}`);
+        setMascotState(false, 'Error ambil API Key');
       } finally {
         busy = false;
         stopFlag = false;
@@ -406,7 +447,7 @@
       syncInputs();
       setErr('');
       if (state.active) {
-        pushChat('bot', `Masih ada tugas aktif #${state.active.order_id}. Selesaikan dulu.`);
+        pushChat('bot', `Masih ada tugas aktif #${state.active.order_id}. Selesaikan atau klik Link Rusak.`);
         return;
       }
       const next = state.botQueue.shift() || null;
@@ -418,6 +459,7 @@
       state.active = next;
       saveState();
       renderAll();
+      setMascotState(false, `Tugas aktif #${next.order_id}`);
       pushChat('bot', `Ambil dari Bot: Order #${next.order_id}.`, [
         ...(next.url ? [{ type: 'link', label: 'Buka', url: next.url }] : []),
         { type: 'check', label: 'Verif', orderId: String(next.order_id), account: next.account }
@@ -428,6 +470,7 @@
       stopFlag = true;
       busy = false;
       syncButtons();
+      setMascotState(false, 'Dihentikan');
     }
 
     function kirimVerifDanLanjut() {
@@ -446,11 +489,22 @@
     async function laporkanLinkRusak() {
       if (!state.active) return;
       const cur = state.active;
-      const qs = new URLSearchParams({ order_id: cur.order_id, account_identity: cur.account });
-      await apiReq(`${API.cancel}?${qs.toString()}`).catch(() => {});
+      const btn = document.getElementById('btnBrokenLink');
+      if (btn) btn.disabled = true;
+      setErr('');
+      setMascotState(true, `Melaporkan link rusak #${cur.order_id}...`);
+      pushChat('me', `/cancel #${cur.order_id} (link rusak)`);
+      try {
+        const qs = new URLSearchParams({ order_id: cur.order_id, account_identity: cur.account });
+        await apiReq(`${API.cancel}?${qs.toString()}`);
+      } catch (e) {
+        setErr(e.message);
+      }
       state.active = null;
       saveState();
       renderAll();
+      pushChat('bot', `Order #${cur.order_id} ditandai link rusak -> lanjut.`);
+      setMascotState(false, 'Link rusak dilewati');
       if (state.botQueue.length > 0) ambilDariBot();
     }
 
