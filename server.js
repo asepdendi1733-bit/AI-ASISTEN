@@ -866,13 +866,20 @@ app.post('/api/tasks/cancel', (req, res) => handleReleaseTask('cancel', req, res
 app.post('/api/tasks/broken-link', (req, res) => handleReleaseTask('cancel', req, res));
 
 // --- Chat & Slash Commands ---
-function handleSlashCommand(cmdText, vault) {
+function handleSlashCommand(cmdText, vault, requestedAccount = '') {
   const cmd = cmdText.trim().split(/\s+/)[0].toLowerCase();
   if (cmd === '/status') {
     return `Token=${getEffectiveToken(vault) ? 'OK' : 'NO'}, AntreanBatch=${vault.queue.length}, Aktif=${vault.activeTask ? `#${vault.activeTask.order_id} (${vault.activeTask.account})` : 'tidak ada'}, Model=${normalizeGeminiModel(process.env.GEMINI_MODEL)}.`;
   }
   if (cmd === '/antrean') return `Sisa antrean batch: ${vault.queue.length} tugas.`;
-  if (cmd === '/batch') return 'Panggil POST /api/tasks/batch dengan {"service_id":"all", "count":20, "account":"usman"}.';
+  if (cmd === '/batch') {
+    const acc =
+      normalizeAccount(requestedAccount) ||
+      vault.activeTask?.account ||
+      vault.queue[0]?.account ||
+      'akun_kamu';
+    return `Panggil POST /api/tasks/batch dengan {"service_id":"all", "count":20, "account":"${acc}"}.`;
+  }
   if (cmd === '/ambil') {
     if (vault.activeTask) {
       return `Tugas aktif: #${vault.activeTask.order_id} | ${vault.activeTask.account} | ${vault.activeTask.url}`;
@@ -892,9 +899,10 @@ app.post('/api/chat', async (req, res) => {
   const vault = readVault();
   const message = String(req.body?.message || '').trim();
   const history = Array.isArray(req.body?.history) ? req.body.history.slice(-10) : [];
+  const requestedAccount = normalizeAccount(req.body?.account);
   if (!message) return res.status(400).json({ ok: false, error: 'Pesan kosong.' });
 
-  const slashReply = handleSlashCommand(message, vault);
+  const slashReply = handleSlashCommand(message, vault, requestedAccount);
   if (slashReply) return res.json({ ok: true, reply: slashReply, command: true, state: 'idle' });
 
   const systemPrompt =
