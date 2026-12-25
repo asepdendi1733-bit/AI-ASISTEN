@@ -1,6 +1,6 @@
 {
   "name": "pr-social-ai-v4",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "description": "PR.SOCIAL AI V4 Full Version - In-app API key vault, 13 core API v1 endpoints, 6 Traffic API endpoints (manual-only task manager)",
   "main": "server.js",
   "scripts": {
