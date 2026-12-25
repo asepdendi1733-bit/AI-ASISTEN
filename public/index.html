@@ -3,19 +3,23 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AI-ASISTEN · PR.SOCIAL</title>
+  <title>Chat Bot · AI-ASISTEN</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --card: #121a2f;
-      --card-2: #18233f;
-      --text: #e6ecff;
-      --muted: #9fb0dc;
-      --border: #2a3b66;
-      --accent: #3b82f6;
-      --ok: #16a34a;
-      --warn: #d97706;
-      --err: #dc2626;
+      --bg: #070b14;
+      --panel: #111927;
+      --panel-2: #0b1220;
+      --border: #233047;
+      --text: #e5edf8;
+      --muted: #94a3b8;
+      --blue: #2563eb;
+      --green: #16a34a;
+      --amber: #d97706;
+      --red: #dc2626;
+      --badge-bg: #7c2d12;
+      --badge-text: #fdba74;
+      --badge-ok-bg: #14532d;
+      --badge-ok-text: #86efac;
     }
     * { box-sizing: border-box; }
     body {
@@ -23,111 +27,141 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
-    }
-    .wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
       padding: 14px;
     }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    h1, h2, h3 { margin: 0; font-size: 16px; }
-    .muted { color: var(--muted); font-size: 13px; }
+    .app {
+      max-width: 560px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .bot-header { display: flex; gap: 14px; align-items: flex-start; }
+    .avatar {
+      width: 64px; height: 64px; flex: 0 0 64px;
+      border-radius: 16px; background: #0d1526; border: 1px solid var(--border);
+      display: grid; place-items: center;
+      animation: joget 1.1s ease-in-out infinite;
+    }
+    @keyframes joget {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-3px) rotate(-4deg); }
+      75% { transform: translateY(-3px) rotate(4deg); }
+    }
+    .title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .title-row h1 { margin: 0; font-size: 18px; font-weight: 700; }
     .badge {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      background: #3b1d24;
-      color: #fca5a5;
-      border: 1px solid #7f1d1d;
+      font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      background: var(--badge-bg); color: var(--badge-text);
     }
-    .badge.ok {
-      background: #123524;
-      color: #86efac;
-      border-color: #166534;
+    .badge.ok { background: var(--badge-ok-bg); color: var(--badge-ok-text); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    button {
+      border: 1px solid var(--border); background: #1e293b; color: var(--text);
+      border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
-    input, select, button {
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      padding: 10px 12px;
-      font-size: 14px;
-      color: var(--text);
-      background: var(--card-2);
-    }
-    input, select { width: 100%; }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
-    button.warn { background: var(--warn); border-color: var(--warn); color: #fff; }
-    button.err { background: var(--err); border-color: var(--err); color: #fff; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; }
-    @media (max-width: 600px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
-    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    button.green { background: var(--green); border-color: var(--green); color: #fff; }
+    button.amber { background: var(--amber); border-color: var(--amber); color: #fff; }
+    button.red { background: var(--red); border-color: var(--red); color: #fff; }
+    .subtitle { margin-top: 8px; color: var(--muted); font-size: 13px; }
     .chat-box {
-      height: 240px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 10px;
-      background: #0d1426;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      margin: 10px 0;
+      margin-top: 14px; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; height: 270px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px;
     }
-    .msg {
-      max-width: 85%;
-      padding: 9px 12px;
-      border-radius: 12px;
-      font-size: 14px;
-      white-space: pre-wrap;
-      word-break: break-word;
+    .bubble {
+      max-width: 84%; padding: 10px 12px 8px; border-radius: 14px;
+      font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word;
     }
-    .msg.user { align-self: flex-end; background: #1d4ed8; color: #fff; }
-    .msg.bot { align-self: flex-start; background: #1e293b; border: 1px solid var(--border); }
-    .task-box {
-      background: #0d1426;
-      border: 1px dashed var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin: 10px 0;
-      font-size: 14px;
+    .bubble.bot { align-self: flex-start; background: #1e293b; border: 1px solid #2b3a55; }
+    .bubble.user { align-self: flex-end; background: #1d4ed8; color: #fff; }
+    .time { display: block; text-align: right; font-size: 11px; opacity: 0.72; margin-top: 4px; }
+    .composer { margin-top: 12px; display: flex; gap: 8px; }
+    input, select {
+      width: 100%; background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; font-size: 14px;
     }
-    .status-line { font-size: 13px; color: var(--muted); min-height: 18px; }
-    a { color: #93c5fd; word-break: break-all; }
-    .stats { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+    .quick-cmds { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+    .quick-cmds button { border-radius: 999px; padding: 6px 12px; font-size: 12px; background: #0f172a; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .panel-head h2 { margin: 0; font-size: 16px; }
+    .muted { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 0.7fr 1.3fr; gap: 8px; margin-top: 12px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+    .stat-box {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 6px; text-align: center;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .grid-2-gap { display: grid; gap: 10px; margin-top: 12px; }
+    .task-card {
+      background: var(--panel-2); border: 1px dashed var(--border); border-radius: 14px;
+      padding: 12px; font-size: 13.5px;
+    }
+    .task-card a { color: #93c5fd; word-break: break-all; }
+    .verify-list { display: grid; gap: 8px; margin-top: 10px; }
+    .verify-item {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px;
+    }
+    .msg { margin-top: 10px; font-size: 12.5px; color: var(--muted); min-height: 18px; }
+    .hidden { display: none; }
+    .collapse-btn { background: transparent; border: none; color: var(--muted); font-size: 18px; padding: 2px 8px; }
+    @media (max-width: 520px) {
+      .grid-3 { grid-template-columns: 1fr 0.8fr 1.2fr; }
+      .grid-5 { grid-template-columns: repeat(3, 1fr); }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <!-- Chat Bot -->
+  <div class="app">
     <section class="card">
-      <div class="between">
-        <div class="row">
-          <h1 id="botTitle">Chat Bot</h1>
-          <span id="tokenBadge" class="badge">Token Belum Ada</span>
+      <div class="bot-header">
+        <div class="avatar" aria-hidden="true">
+          <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
+            <line x1="32" y1="6" x2="32" y2="14" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="32" cy="6" r="3.5" fill="#60a5fa"/>
+            <rect x="14" y="14" width="36" height="28" rx="10" fill="#e2e8f0"/>
+            <rect x="19" y="20" width="26" height="15" rx="6" fill="#0f172a"/>
+            <circle cx="26" cy="27.5" r="3.5" fill="#38bdf8"/>
+            <circle cx="38" cy="27.5" r="3.5" fill="#38bdf8"/>
+            <path d="M27 32.5 Q32 35.5 37 32.5" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="20" y="45" width="24" height="13" rx="5" fill="#cbd5e1"/>
+            <rect x="9" y="47" width="8" height="7" rx="3" fill="#64748b"/>
+            <rect x="47" y="47" width="8" height="7" rx="3" fill="#64748b"/>
+          </svg>
         </div>
-        <div class="row">
-          <button id="btnToggleSettings" type="button">API PR</button>
-          <button id="btnClearChat" type="button">Bersihkan</button>
+        <div style="flex:1;min-width:0">
+          <div class="title-row">
+            <h1>Chat Bot</h1>
+            <span id="tokenBadge" class="badge">Token Belum Ada</span>
+          </div>
+          <div class="btn-row">
+            <button id="btnApiPr" type="button">API PR</button>
+            <button id="btnClear" type="button">Bersihkan</button>
+          </div>
+          <div class="subtitle">Robot joget aktif · siap ngobrol &amp; ambil tugas</div>
         </div>
       </div>
-      <div id="tokenNotice" class="status-line"></div>
 
       <div id="chatBox" class="chat-box"></div>
 
-      <form id="chatForm" class="row">
-        <input id="chatInput" type="text" placeholder="Ngobrol dengan AI atau ketik /status, /antrean..." autocomplete="off" style="flex:1" />
+      <form id="chatForm" class="composer">
+        <input id="chatInput" type="text" placeholder="Ngobrol dengan AI atau ketik /status, /antrean..." autocomplete="off" />
         <button class="primary" type="submit">Kirim</button>
       </form>
 
-      <div class="row" style="margin-top:8px">
+      <div class="quick-cmds">
         <button type="button" data-cmd="/status">/status</button>
         <button type="button" data-cmd="/antrean">/antrean</button>
         <button type="button" data-cmd="/batch">/batch</button>
@@ -137,219 +171,278 @@
       </div>
     </section>
 
-    <!-- Pengaturan API PR Sosial -->
-    <section id="settingsCard" class="card">
-      <h2>Pengaturan API PR Sosial</h2>
-      <p id="tokenSourceInfo" class="muted">Token disimpan ke vault server atau dibaca dari env Railway.</p>
-
-      <div style="display:grid;gap:8px;margin-top:8px">
-        <input id="tokenInput" type="password" placeholder="prsa_... (kosongkan jika ingin pakai env)" autocomplete="off" />
-        <input id="baseUrlInput" type="text" value="https://api.pr.social/api/v1" placeholder="Base URL API" />
-        <input id="programInput" type="text" placeholder="X-PR-Program opsional (contoh: fleetbox/1.3.0)" />
+    <section id="settingsCard" class="card hidden">
+      <div class="panel-head">
+        <div>
+          <h2>Pengaturan API PR Sosial</h2>
+          <p id="tokenHint" class="muted">Token disimpan ke vault server (prsa_...).</p>
+        </div>
+        <button id="btnCollapseSettings" class="collapse-btn" type="button" title="Lipat/Buka">-</button>
       </div>
-
-      <div class="grid-2" style="margin-top:10px">
-        <button id="btnSaveToken" class="ok" type="button">Simpan Token</button>
-        <button id="btnDeleteToken" class="err" type="button">Hapus</button>
+      <div id="settingsBody" class="grid-2-gap">
+        <input id="tokenInput" type="password" placeholder="prsa_... (kosongkan jika pakai env)" autocomplete="off" />
+        <input id="baseUrlInput" type="text" value="https://api.pr.social/api/v1" />
+        <input id="programInput" type="text" placeholder="X-PR-Program opsional" />
+        <div class="grid-2" style="margin-top:0">
+          <button id="btnSaveToken" class="green" type="button">Simpan Token</button>
+          <button id="btnDeleteToken" class="red" type="button">Hapus</button>
+        </div>
+        <div id="tokenMsg" class="msg"></div>
       </div>
-      <div id="tokenMsg" class="status-line" style="margin-top:8px"></div>
     </section>
 
-    <!-- Antrean Batch & Tugas 1-1 -->
     <section class="card">
-      <div class="between">
-        <h2>Antrean Batch & Tugas 1-1</h2>
-        <span id="queueCountBadge" class="muted">Antrean: 0</span>
+      <div class="panel-head">
+        <div>
+          <h2>Siap ambil tugas</h2>
+          <p class="muted">Ambil batch ke antrean, lalu tampilkan 1 per 1 sesuai akun</p>
+        </div>
       </div>
 
-      <div class="grid-3" style="margin-top:10px">
+      <div class="grid-3">
+        <input id="serviceIdInput" type="number" min="1" value="30" placeholder="service_id" />
+        <input id="batchCountInput" type="number" min="1" max="200" value="2" placeholder="Jumlah" />
+        <input id="accountInput" type="text" list="accountPresets" value="dens3912" placeholder="Akun / username" autocomplete="off" />
+      </div>
+      <datalist id="accountPresets">
+        <option value="dens3912"></option>
+        <option value="dens1912"></option>
+        <option value="dens"></option>
+      </datalist>
+
+      <div class="form-stack" style="margin-top:8px">
         <select id="serviceSelect">
-          <option value="">-- Pilih service_id (atau isi manual) --</option>
+          <option value="">-- Opsional: pilih layanan dari PR.SOCIAL --</option>
         </select>
-        <input id="serviceIdInput" type="number" min="1" placeholder="service_id" />
+      </div>
+
+      <div class="grid-5">
+        <div class="stat-box"><div class="stat-label">Token</div><div id="statToken" class="stat-val">NO</div></div>
+        <div class="stat-box"><div class="stat-label">Antrean</div><div id="statQueue" class="stat-val">0</div></div>
+        <div class="stat-box"><div class="stat-label">Nominal</div><div id="statNominal" class="stat-val">0</div></div>
+        <div class="stat-box"><div class="stat-label">Berhasil</div><div id="statSubmitted" class="stat-val">0</div></div>
+        <div class="stat-box"><div class="stat-label">Verif</div><div id="statVerified" class="stat-val">0</div></div>
+      </div>
+
+      <div class="grid-2">
+        <button id="btnClaimOne" class="green" type="button">Ambil dari Bot</button>
+        <button id="btnFetchBatch" class="primary" type="button">Ambil dari API Key</button>
+      </div>
+
+      <div class="btn-row">
         <button id="btnLoadServices" type="button">Muat Layanan</button>
+        <button id="btnCheckAccount" type="button">Cek Akun PR</button>
       </div>
 
-      <div class="grid-2" style="margin-top:8px">
-        <input id="batchCountInput" type="number" min="1" max="200" value="25" placeholder="Jumlah batch (1-200)" />
-        <button id="btnFetchBatch" class="primary" type="button">Ambil Batch (API Key)</button>
-      </div>
+      <div id="taskMsg" class="msg"></div>
+    </section>
 
-      <div class="row" style="margin-top:8px">
-        <button id="btnClaimOne" class="ok" type="button">Ambil Tugas (1-1)</button>
+    <section class="card">
+      <div id="activeTaskBox" class="task-card">
+        <span class="muted">Belum ada tugas aktif. Antrean bot: 0.</span>
+      </div>
+      <div class="btn-row">
+        <button id="btnSubmitTask" class="green" type="button" disabled>Selesai</button>
+        <button id="btnIgnoreTask" class="amber" type="button" disabled>Tolak / Lewati</button>
+        <button id="btnCancelTask" class="red" type="button" disabled>Link Rusak</button>
         <button id="btnResetActive" type="button">Reset Aktif</button>
       </div>
+    </section>
 
-      <div id="activeTaskBox" class="task-box">
-        <div class="muted">Belum ada tugas aktif. Ambil batch lalu klik <b>Ambil Tugas (1-1)</b>.</div>
+    <section class="card">
+      <div class="panel-head">
+        <h2>Sedang Verifikasi (Non-Blokir)</h2>
+        <button id="btnClearDone" type="button">Hapus Selesai</button>
       </div>
-
-      <div class="row">
-        <button id="btnSubmitTask" class="ok" type="button" disabled>Selesai & Lapor</button>
-        <button id="btnIgnoreTask" class="warn" type="button" disabled>Tolak / Lewati</button>
-        <button id="btnCancelTask" class="err" type="button" disabled>Link Rusak</button>
+      <div id="verifyList" class="verify-list">
+        <div class="muted">Belum ada riwayat verifikasi/penolakan di sesi ini.</div>
       </div>
-
-      <div id="taskMsg" class="status-line" style="margin-top:8px"></div>
-      <div id="statsLine" class="stats" style="margin-top:6px"></div>
     </section>
   </div>
 
   <script>
+    const ACCOUNT_KEY = 'ai_asisten_pr_account_v1';
     const els = {
       tokenBadge: document.getElementById('tokenBadge'),
-      tokenNotice: document.getElementById('tokenNotice'),
-      tokenSourceInfo: document.getElementById('tokenSourceInfo'),
+      tokenHint: document.getElementById('tokenHint'),
       tokenInput: document.getElementById('tokenInput'),
       baseUrlInput: document.getElementById('baseUrlInput'),
       programInput: document.getElementById('programInput'),
       tokenMsg: document.getElementById('tokenMsg'),
       settingsCard: document.getElementById('settingsCard'),
+      settingsBody: document.getElementById('settingsBody'),
       chatBox: document.getElementById('chatBox'),
       chatForm: document.getElementById('chatForm'),
       chatInput: document.getElementById('chatInput'),
-      serviceSelect: document.getElementById('serviceSelect'),
       serviceIdInput: document.getElementById('serviceIdInput'),
       batchCountInput: document.getElementById('batchCountInput'),
-      queueCountBadge: document.getElementById('queueCountBadge'),
+      accountInput: document.getElementById('accountInput'),
+      serviceSelect: document.getElementById('serviceSelect'),
+      statToken: document.getElementById('statToken'),
+      statQueue: document.getElementById('statQueue'),
+      statNominal: document.getElementById('statNominal'),
+      statSubmitted: document.getElementById('statSubmitted'),
+      statVerified: document.getElementById('statVerified'),
       activeTaskBox: document.getElementById('activeTaskBox'),
       btnSubmitTask: document.getElementById('btnSubmitTask'),
       btnIgnoreTask: document.getElementById('btnIgnoreTask'),
       btnCancelTask: document.getElementById('btnCancelTask'),
       taskMsg: document.getElementById('taskMsg'),
-      statsLine: document.getElementById('statsLine')
+      verifyList: document.getElementById('verifyList')
     };
 
     let activeTask = null;
     const chatHistory = [];
+    const sessionLogs = [];
 
-    function nowTime() {
+    function normalizeAccount(raw) {
+      return String(raw || '').trim().replace(/^@+/, '');
+    }
+
+    const savedAcc = normalizeAccount(localStorage.getItem(ACCOUNT_KEY));
+    if (savedAcc) els.accountInput.value = savedAcc;
+
+    els.accountInput.addEventListener('change', () => {
+      const v = normalizeAccount(els.accountInput.value);
+      els.accountInput.value = v;
+      if (v) localStorage.setItem(ACCOUNT_KEY, v);
+    });
+
+    function fmtTime() {
       return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
     }
 
-    function appendMsg(role, text) {
+    function addBubble(role, text) {
       const div = document.createElement('div');
-      div.className = `msg ${role}`;
-      div.textContent = `${text}\n${nowTime()}`;
+      div.className = `bubble ${role}`;
+      const span = document.createElement('span');
+      span.textContent = text;
+      const t = document.createElement('span');
+      t.className = 'time';
+      t.textContent = fmtTime();
+      div.append(span, t);
       els.chatBox.appendChild(div);
       els.chatBox.scrollTop = els.chatBox.scrollHeight;
     }
 
-    function renderTokenState(meta) {
-      const hasToken = Boolean(meta?.hasToken);
-      els.tokenBadge.textContent = hasToken ? 'Token Aktif' : 'Token Belum Ada';
-      els.tokenBadge.classList.toggle('ok', hasToken);
-      if (meta?.baseUrl) els.baseUrlInput.value = meta.baseUrl;
-      if (typeof meta?.program === 'string') els.programInput.value = meta.program;
-
-      const src = meta?.tokenSource || meta?.source || 'none';
-      const masked = meta?.maskedToken ? ` (${meta.maskedToken})` : '';
-      els.tokenSourceInfo.textContent = hasToken
-        ? `Sumber token aktif: ${src}${masked}.`
-        : 'Belum ada token di vault maupun env Railway.';
-    }
-
-    function renderStats(stats) {
-      if (!stats) return;
-      els.statsLine.textContent =
-        `Diambil: ${stats.fetched || 0} | Terkirim: ${stats.submitted || 0} | ` +
-        `Ditolak (ignore): ${stats.ignored || 0} | Link Rusak (cancel): ${stats.canceled || 0} | ` +
-        `Est: $${Number(stats.nominal || 0).toFixed(4)}`;
-    }
-
-    function renderActiveTask(task, queueCount) {
-      activeTask = task || null;
-      els.queueCountBadge.textContent = `Antrean: ${Number(queueCount || 0)}`;
-      const hasTask = Boolean(activeTask);
-      els.btnSubmitTask.disabled = !hasTask;
-      els.btnIgnoreTask.disabled = !hasTask;
-      els.btnCancelTask.disabled = !hasTask;
-
-      if (!hasTask) {
-        els.activeTaskBox.innerHTML =
-          '<div class="muted">Belum ada tugas aktif. Ambil batch lalu klik <b>Ambil Tugas (1-1)</b>.</div>';
+    function renderLogs() {
+      if (!sessionLogs.length) {
+        els.verifyList.innerHTML = '<div class="muted">Belum ada riwayat verifikasi/penolakan di sesi ini.</div>';
         return;
       }
+      els.verifyList.innerHTML = sessionLogs.slice(0, 15).map((item) => `
+        <div class="verify-item">
+          <div><b>#${item.order_id}</b> · ${item.account} · ${item.label}</div>
+          <div class="muted">${item.time}</div>
+        </div>
+      `).join('');
+    }
 
+    function pushLog(order_id, account, label) {
+      sessionLogs.unshift({ order_id, account, label, time: fmtTime() });
+      renderLogs();
+    }
+
+    function renderMeta(meta) {
+      const ok = Boolean(meta?.hasToken);
+      els.tokenBadge.textContent = ok ? 'Token Aktif' : 'Token Belum Ada';
+      els.tokenBadge.classList.toggle('ok', ok);
+      els.statToken.textContent = ok ? 'OK' : 'NO';
+      if (meta?.baseUrl) els.baseUrlInput.value = meta.baseUrl;
+      if (typeof meta?.program === 'string') els.programInput.value = meta.program;
+      const src = meta?.tokenSource || meta?.source || 'none';
+      const masked = meta?.maskedToken ? ` (${meta.maskedToken})` : '';
+      els.tokenHint.textContent = ok ? `Token aktif: ${src}${masked}` : 'Token disimpan ke vault server (prsa_...).';
+
+      const st = meta?.stats || {};
+      els.statNominal.textContent = Number(st.nominal || 0).toFixed(2);
+      els.statSubmitted.textContent = Number(st.submitted || 0);
+      els.statVerified.textContent = Number(st.verified || 0);
+      renderTask(meta?.activeTask || null, meta?.queueCount || 0);
+    }
+
+    function renderTask(task, queueCount) {
+      activeTask = task || null;
+      els.statQueue.textContent = Number(queueCount || 0);
+      const has = Boolean(activeTask);
+      els.btnSubmitTask.disabled = !has;
+      els.btnIgnoreTask.disabled = !has;
+      els.btnCancelTask.disabled = !has;
+
+      if (!has) {
+        els.activeTaskBox.innerHTML = `<span class="muted">Belum ada tugas aktif. Antrean bot: ${Number(queueCount || 0)}.</span>`;
+        return;
+      }
       const safeUrl = /^https?:\/\//i.test(activeTask.url || '') ? activeTask.url : '#';
       els.activeTaskBox.innerHTML = `
         <div><b>Order #${activeTask.order_id}</b> · Akun: <b>${activeTask.account}</b></div>
-        <div style="margin-top:4px">URL: <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${activeTask.url || '-'}</a></div>
-        <div class="muted" style="margin-top:4px">
-          Reward: $${Number(activeTask.reward || 0).toFixed(4)}
-          ${activeTask.hold_days ? ` · Hold: ${activeTask.hold_days} hari` : ''}
-        </div>
+        <div style="margin-top:4px"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${activeTask.url || '-'}</a></div>
+        <div class="muted">Reward: $${Number(activeTask.reward || 0).toFixed(4)}</div>
       `;
     }
 
     async function refreshMeta() {
       const resp = await fetch('/api/meta', { cache: 'no-store' });
       const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.ok) return;
-      renderTokenState(data);
-      renderStats(data.stats);
-      renderActiveTask(data.activeTask, data.queueCount);
+      if (resp.ok && data.ok) renderMeta(data);
     }
 
-    async function sendChat(message) {
-      const text = String(message || '').trim();
-      if (!text) return;
-      appendMsg('user', text);
-      chatHistory.push({ role: 'user', content: text });
-
+    async function sendChat(text) {
+      const msg = String(text || '').trim();
+      if (!msg) return;
+      addBubble('user', msg);
+      chatHistory.push({ role: 'user', content: msg });
       const resp = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history: chatHistory.slice(-10) })
+        body: JSON.stringify({ message: msg, history: chatHistory.slice(-10) })
       });
       const data = await resp.json().catch(() => ({}));
       const reply = data.reply || data.error || 'Gagal membalas.';
-      appendMsg('bot', reply);
+      addBubble('bot', reply);
       chatHistory.push({ role: 'assistant', content: reply });
     }
 
     els.chatForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const val = els.chatInput.value;
+      const v = els.chatInput.value;
       els.chatInput.value = '';
-      await sendChat(val);
+      await sendChat(v);
     });
 
-    document.querySelectorAll('[data-cmd]').forEach((btn) => {
-      btn.addEventListener('click', () => sendChat(btn.dataset.cmd));
+    document.querySelectorAll('[data-cmd]').forEach((b) => {
+      b.addEventListener('click', () => sendChat(b.dataset.cmd));
     });
 
-    document.getElementById('btnClearChat').addEventListener('click', () => {
+    document.getElementById('btnClear').addEventListener('click', () => {
       els.chatBox.innerHTML = '';
       chatHistory.length = 0;
     });
 
-    document.getElementById('btnToggleSettings').addEventListener('click', () => {
+    document.getElementById('btnApiPr').addEventListener('click', () => {
+      els.settingsCard.classList.remove('hidden');
+      els.settingsBody.classList.remove('hidden');
       els.settingsCard.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('btnCollapseSettings').addEventListener('click', () => {
+      els.settingsBody.classList.toggle('hidden');
     });
 
     document.getElementById('btnSaveToken').addEventListener('click', async () => {
       els.tokenMsg.textContent = 'Menyimpan token...';
-      els.tokenNotice.textContent = '';
-      const payload = {
-        token: els.tokenInput.value.trim(),
-        baseUrl: els.baseUrlInput.value.trim(),
-        program: els.programInput.value.trim()
-      };
       const resp = await fetch('/api/vault/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          token: els.tokenInput.value.trim(),
+          baseUrl: els.baseUrlInput.value.trim(),
+          program: els.programInput.value.trim()
+        })
       });
       const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.ok) {
-        const msg = data.error || 'Gagal simpan token';
-        els.tokenMsg.textContent = msg;
-        els.tokenNotice.textContent = msg;
-        return;
-      }
-      els.tokenInput.value = '';
-      els.tokenMsg.textContent = 'Token tersimpan.';
+      els.tokenMsg.textContent = data.ok ? 'Token tersimpan.' : (data.error || 'Gagal simpan token');
+      if (data.ok) els.tokenInput.value = '';
       await refreshMeta();
     });
 
@@ -368,52 +461,89 @@
         els.taskMsg.textContent = `Gagal muat layanan: ${data.error || resp.status}`;
         return;
       }
-      els.serviceSelect.innerHTML = '<option value="">-- Pilih service_id --</option>';
+      els.serviceSelect.innerHTML = '<option value="">-- Pilih layanan dari PR.SOCIAL --</option>';
       for (const s of data.services || []) {
         const opt = document.createElement('option');
         opt.value = s.service_id;
         opt.textContent = `#${s.service_id} · ${s.name} (avail: ${s.available})`;
         els.serviceSelect.appendChild(opt);
       }
-      els.taskMsg.textContent = `Berhasil memuat ${data.services.length} layanan.`;
+      els.taskMsg.textContent = `${data.services.length} layanan dimuat.`;
     });
 
     els.serviceSelect.addEventListener('change', () => {
       if (els.serviceSelect.value) els.serviceIdInput.value = els.serviceSelect.value;
     });
 
-    document.getElementById('btnFetchBatch').addEventListener('click', async () => {
-      const service_id = Number(els.serviceIdInput.value || els.serviceSelect.value);
-      const count = Number(els.batchCountInput.value || 25);
-      els.taskMsg.textContent = 'Mengambil batch dari PR.SOCIAL...';
+    document.getElementById('btnCheckAccount').addEventListener('click', async () => {
+      const account = normalizeAccount(els.accountInput.value);
+      if (!account) {
+        els.taskMsg.textContent = 'Isi nama akun dulu.';
+        return;
+      }
+      els.taskMsg.textContent = `Mengecek akun ${account} di PR.SOCIAL...`;
+      const resp = await fetch('/api/pr/accounts');
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok) {
+        els.taskMsg.textContent = `Gagal cek akun: ${data.error || resp.status}`;
+        return;
+      }
+      const list = Array.isArray(data.accounts) ? data.accounts : (Array.isArray(data.data) ? data.data : []);
+      const found = list.some((a) =>
+        [a.account, a.username, a.identity, a.account_identity]
+          .filter(Boolean)
+          .some((v) => normalizeAccount(v).toLowerCase() === account.toLowerCase())
+      );
+      els.taskMsg.textContent = found
+        ? `Akun "${account}" terdaftar & aktif di PR.SOCIAL.`
+        : `Akun "${account}" tidak terlihat di daftar aktif PR.SOCIAL.`;
+    });
 
+    document.getElementById('btnFetchBatch').addEventListener('click', async () => {
+      const service_id = Number(els.serviceIdInput.value);
+      const count = Number(els.batchCountInput.value || 2);
+      const account = normalizeAccount(els.accountInput.value);
+      if (!account) {
+        els.taskMsg.textContent = 'Nama akun wajib diisi sebelum ambil batch.';
+        return;
+      }
+      els.accountInput.value = account;
+      localStorage.setItem(ACCOUNT_KEY, account);
+
+      els.taskMsg.textContent = 'Mengambil batch...';
       const resp = await fetch('/api/tasks/batch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ service_id, count })
+        body: JSON.stringify({ service_id, count, account })
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.ok) {
-        const retry = data.retry_after ? ` (retry_after: ${data.retry_after}s)` : '';
-        els.taskMsg.textContent = `Gagal batch: ${data.error || resp.status}${retry}`;
+        els.taskMsg.textContent = `Gagal batch: ${data.error || resp.status}`;
         return;
       }
-      els.taskMsg.textContent = `Batch masuk: +${data.addedCount} tugas (antrean: ${data.queueCount}).`;
+      els.taskMsg.textContent = `+${data.addedCount} tugas masuk (antrean: ${data.queueCount}).`;
       await refreshMeta();
     });
 
     document.getElementById('btnClaimOne').addEventListener('click', async () => {
+      const account = normalizeAccount(els.accountInput.value);
+      if (account) {
+        els.accountInput.value = account;
+        localStorage.setItem(ACCOUNT_KEY, account);
+      }
       els.taskMsg.textContent = 'Mengambil 1 tugas...';
-      const resp = await fetch('/api/tasks/claim', { method: 'POST' });
+      const resp = await fetch('/api/tasks/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ account })
+      });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.ok) {
         els.taskMsg.textContent = `Gagal ambil: ${data.error || resp.status}`;
         return;
       }
-      renderActiveTask(data.task, data.queueCount);
-      els.taskMsg.textContent = data.task
-        ? `Tugas aktif #${data.task.order_id} siap dikerjakan.`
-        : (data.message || 'Antrean kosong.');
+      renderTask(data.task, data.queueCount);
+      els.taskMsg.textContent = data.task ? `Tugas #${data.task.order_id} aktif.` : 'Antrean kosong.';
     });
 
     document.getElementById('btnResetActive').addEventListener('click', async () => {
@@ -423,21 +553,18 @@
         body: JSON.stringify({ requeue: true })
       });
       const data = await resp.json().catch(() => ({}));
-      renderActiveTask(null, data.queueCount);
+      renderTask(null, data.queueCount);
       els.taskMsg.textContent = 'Tugas aktif dikembalikan ke antrean.';
     });
 
-    async function finishActive(endpoint, label) {
+    async function doneAction(endpoint, label) {
       if (!activeTask) return;
+      const acc = normalizeAccount(activeTask.account || els.accountInput.value);
       els.taskMsg.textContent = `Memproses ${label}...`;
       const resp = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          order_id: activeTask.order_id,
-          account: activeTask.account,
-          autoNext: true
-        })
+        body: JSON.stringify({ order_id: activeTask.order_id, account: acc, autoNext: true })
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.ok) {
@@ -445,15 +572,21 @@
         await refreshMeta();
         return;
       }
-      renderStats(data.stats);
-      renderActiveTask(data.nextTask, data.queueCount);
+      pushLog(activeTask.order_id, acc, label);
+      renderTask(data.nextTask, data.queueCount);
       els.taskMsg.textContent = data.message || `${label} berhasil.`;
+      await refreshMeta();
     }
 
-    els.btnSubmitTask.addEventListener('click', () => finishActive('/api/tasks/submit', 'lapor selesai'));
-    els.btnIgnoreTask.addEventListener('click', () => finishActive('/api/tasks/ignore', 'tolak/lewati'));
-    els.btnCancelTask.addEventListener('click', () => finishActive('/api/tasks/cancel', 'link rusak'));
+    document.getElementById('btnSubmitTask').addEventListener('click', () => doneAction('/api/tasks/submit', 'Selesai'));
+    document.getElementById('btnIgnoreTask').addEventListener('click', () => doneAction('/api/tasks/ignore', 'Ditolak (ignore)'));
+    document.getElementById('btnCancelTask').addEventListener('click', () => doneAction('/api/tasks/cancel', 'Link Rusak (cancel)'));
+    document.getElementById('btnClearDone').addEventListener('click', () => {
+      sessionLogs.length = 0;
+      renderLogs();
+    });
 
+    addBubble('bot', 'Siap. Ada tugas PR.SOCIAL apa yang bisa saya bantu hari ini?');
     refreshMeta();
   </script>
 </body>
