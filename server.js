@@ -78,7 +78,7 @@ function maskToken(token) {
 }
 
 function normalizeAccount(raw) {
-  return String(raw || '').trim().replace(/^@+/, '');
+  return String(raw || '').trim().replace(/^@+/, '').replace(/\s+/g, '');
 }
 
 function normalizeGeminiModel(rawModel) {
@@ -460,7 +460,7 @@ app.get('/api/pr/accounts', async (req, res) => {
 
 async function resolveAccountInfo(vault, requestedAccount) {
   const clean = normalizeAccount(requestedAccount);
-  if (!clean) return { account: '', matched: false, platform: '' };
+  if (!clean) return { account: '', matched: false, platform: '', candidates: [] };
   try {
     const data = await callPrApi(vault, '/accounts', {
       method: 'GET',
@@ -472,21 +472,22 @@ async function resolveAccountInfo(vault, requestedAccount) {
         ? data.data
         : [];
     const found = list.find((a) =>
-      [a?.account, a?.username, a?.identity, a?.account_identity]
+      [a?.account, a?.username, a?.identity, a?.account_identity, a?.name]
         .filter(Boolean)
         .some((v) => normalizeAccount(v).toLowerCase() === clean.toLowerCase())
     );
     if (found) {
       return {
-        account: normalizeAccount(found.account || found.username || clean),
+        account: clean,
         matched: true,
-        platform: String(found.platform || '').toLowerCase()
+        platform: String(found.platform || '').toLowerCase(),
+        candidates: list
       };
     }
+    return { account: clean, matched: false, platform: '', candidates: list };
   } catch {
-    // Biarkan lanjut tanpa memblokir alur utama
+    return { account: clean, matched: false, platform: '', candidates: [] };
   }
-  return { account: clean, matched: false, platform: '' };
 }
 
 // --- Batch Pull dari PR.SOCIAL (/getOrders) ---
@@ -548,8 +549,9 @@ async function handleBatchFetch(req, res) {
 
       try {
         const body = { service_id: sid, count: remaining };
-        if (accInfo.matched && accInfo.account) {
+        if (accInfo.account) {
           body.account = accInfo.account;
+          body.account_identity = accInfo.account;
         }
 
         const data = await callPrApi(vault, '/getOrders', { method: 'POST', body });
@@ -558,14 +560,7 @@ async function handleBatchFetch(req, res) {
 
         for (const o of orders) {
           const orderAccount = normalizeAccount(o.account);
-          if (
-            accInfo.matched &&
-            orderAccount &&
-            orderAccount.toLowerCase() !== accInfo.account.toLowerCase()
-          ) {
-            continue;
-          }
-          const finalAccount = accInfo.matched ? accInfo.account : orderAccount || accInfo.account;
+          const finalAccount = accInfo.account || orderAccount;
           const key = `${o.order_id}:${finalAccount}`;
           if (!seenKeys.has(key)) {
             seenKeys.add(key);
@@ -601,6 +596,7 @@ async function handleBatchFetch(req, res) {
         error: first.error,
         retry_after: first.retry_after,
         triedServices: candidateIds,
+        accountSent: accInfo.account,
         accountMatched: accInfo.matched,
         errors
       });
@@ -613,6 +609,7 @@ async function handleBatchFetch(req, res) {
       ok: true,
       scanAll,
       triedServices: candidateIds,
+      accountSent: accInfo.account,
       accountMatched: accInfo.matched,
       issued: Number(lastMeta?.issued ?? added.length),
       addedCount: added.length,
@@ -875,7 +872,7 @@ function handleSlashCommand(cmdText, vault) {
     return `Token=${getEffectiveToken(vault) ? 'OK' : 'NO'}, AntreanBatch=${vault.queue.length}, Aktif=${vault.activeTask ? `#${vault.activeTask.order_id} (${vault.activeTask.account})` : 'tidak ada'}, Model=${normalizeGeminiModel(process.env.GEMINI_MODEL)}.`;
   }
   if (cmd === '/antrean') return `Sisa antrean batch: ${vault.queue.length} tugas.`;
-  if (cmd === '/batch') return 'Panggil POST /api/tasks/batch dengan {"service_id":"all", "count":20, "account":"dens3912"}.';
+  if (cmd === '/batch') return 'Panggil POST /api/tasks/batch dengan {"service_id":"all", "count":20, "account":"usman"}.';
   if (cmd === '/ambil') {
     if (vault.activeTask) {
       return `Tugas aktif: #${vault.activeTask.order_id} | ${vault.activeTask.account} | ${vault.activeTask.url}`;
