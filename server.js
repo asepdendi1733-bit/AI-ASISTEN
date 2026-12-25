@@ -19,8 +19,8 @@ const DEFAULT_VAULT = {
   token: '',
   baseUrl: 'https://api.pr.social/api/v1',
   program: '',
-  queue: [],       // antrean batch yang siap dibagikan 1 per 1 ke user
-  activeTask: null,  // tugas 1-1 yang sedang kamu kerjakan sekarang
+  queue: [],
+  activeTask: null,
   botQueue: [],
   history: [],
   stats: {
@@ -70,6 +70,13 @@ function getEffectiveToken(vault) {
   return String(vault.token || process.env.PR_SOCIAL_TOKEN || '').trim();
 }
 
+function maskToken(token) {
+  const t = String(token || '').trim();
+  if (!t) return '';
+  if (t.length <= 10) return `${t.slice(0, 3)}***`;
+  return `${t.slice(0, 7)}...${t.slice(-4)}`;
+}
+
 function normalizeGeminiModel(rawModel) {
   const cleaned = String(rawModel || 'gemini-3.5-flash-lite')
     .trim()
@@ -93,7 +100,9 @@ async function callPrApi(vault, endpoint, { method = 'GET', query = {}, body = n
     throw err;
   }
 
-  const baseUrl = String(vault.baseUrl || 'https://api.pr.social/api/v1').replace(/\/+$/, '');
+  const baseUrl = String(
+    vault.baseUrl || process.env.PR_SOCIAL_BASE_URL || 'https://api.pr.social/api/v1'
+  ).replace(/\/+$/, '');
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const url = new URL(`${baseUrl}${cleanEndpoint}`);
   url.searchParams.set('api_token', token);
@@ -126,7 +135,6 @@ async function callPrApi(vault, endpoint, { method = 'GET', query = {}, body = n
     throw err;
   }
 
-  // PR.SOCIAL mengembalikan business error sebagai {"error":"..."} dengan HTTP 200
   if (data && typeof data === 'object' && data.error) {
     const err = new Error(String(data.error));
     err.status = 400;
@@ -217,7 +225,11 @@ async function callGeminiChat(messages, systemPrompt) {
     });
     const rawText = await resp.text();
     let data = null;
-    try { data = rawText ? JSON.parse(rawText) : null; } catch { data = null; }
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      data = null;
+    }
 
     if (resp.ok) {
       const text = extractInteractionText(data);
@@ -247,7 +259,11 @@ async function callGeminiChat(messages, systemPrompt) {
   );
   const rawText = await resp.text();
   let data = null;
-  try { data = rawText ? JSON.parse(rawText) : null; } catch { data = null; }
+  try {
+    data = rawText ? JSON.parse(rawText) : null;
+  } catch {
+    data = null;
+  }
 
   if (!resp.ok) {
     const msg = data?.error?.message || `Gemini HTTP ${resp.status}`;
@@ -307,19 +323,48 @@ async function callLlmChat(messages, systemPrompt) {
 }
 
 // --- Token & Meta ---
+function handleGetTokenStatus(req, res) {
+  const vault = readVault();
+  const effective = getEffectiveToken(vault);
+  const source = vault.token ? 'vault' : process.env.PR_SOCIAL_TOKEN ? 'env' : 'none';
+  return res.json({
+    ok: true,
+    hasToken: Boolean(effective),
+    source,
+    maskedToken: maskToken(effective),
+    baseUrl: vault.baseUrl,
+    program: vault.program || String(process.env.PR_SOCIAL_PROGRAM || '').trim()
+  });
+}
+
 function handleSaveToken(req, res) {
   try {
     const vault = readVault();
     const body = req.body && typeof req.body === 'object' ? req.body : {};
-    const token = String(body.token ?? body.prToken ?? body.apiKey ?? body.value ?? '').trim();
-    if (!token) return res.status(400).json({ ok: false, error: 'Token PR Sosial tidak boleh kosong.' });
+    const rawToken = body.token ?? body.prToken ?? body.apiKey ?? body.value ?? '';
+    const token = String(rawToken || '').trim();
+    const envToken = String(process.env.PR_SOCIAL_TOKEN || '').trim();
 
-    vault.token = token;
+    if (!token && !envToken) {
+      return res.status(400).json({ ok: false, error: 'Token PR Sosial tidak boleh kosong.' });
+    }
+
+    if (token) vault.token = token;
     if (body.baseUrl && String(body.baseUrl).trim()) vault.baseUrl = String(body.baseUrl).trim();
     if (body.program !== undefined) vault.program = String(body.program).trim();
     writeVault(vault);
-    return res.json({ ok: true, hasToken: true, baseUrl: vault.baseUrl, program: vault.program });
+
+    const effective = getEffectiveToken(vault);
+    return res.json({
+      ok: true,
+      hasToken: Boolean(effective),
+      source: vault.token ? 'vault' : 'env',
+      maskedToken: maskToken(effective),
+      baseUrl: vault.baseUrl,
+      program: vault.program
+    });
   } catch (err) {
+    console.error('SAVE_TOKEN_ERROR:', err);
     return res.status(500).json({ ok: false, error: err.message || 'Gagal menyimpan token.' });
   }
 }
@@ -329,27 +374,41 @@ function handleDeleteToken(req, res) {
     const vault = readVault();
     vault.token = '';
     writeVault(vault);
-    return res.json({ ok: true, hasToken: false });
+    const envToken = String(process.env.PR_SOCIAL_TOKEN || '').trim();
+    return res.json({
+      ok: true,
+      hasToken: Boolean(envToken),
+      source: envToken ? 'env' : 'none',
+      maskedToken: maskToken(envToken)
+    });
   } catch (err) {
+    console.error('DELETE_TOKEN_ERROR:', err);
     return res.status(500).json({ ok: false, error: err.message || 'Gagal menghapus token.' });
   }
 }
 
 app.get('/api/meta', (req, res) => {
   const vault = readVault();
+  const effective = getEffectiveToken(vault);
   res.json({
     ok: true,
-    hasToken: Boolean(getEffectiveToken(vault)),
+    hasToken: Boolean(effective),
+    tokenSource: vault.token ? 'vault' : process.env.PR_SOCIAL_TOKEN ? 'env' : 'none',
+    maskedToken: maskToken(effective),
     geminiConfigured: Boolean(String(process.env.GEMINI_API_KEY || '').trim()),
     openaiConfigured: Boolean(String(process.env.OPENAI_API_KEY || '').trim()),
     geminiModel: normalizeGeminiModel(process.env.GEMINI_MODEL),
     baseUrl: vault.baseUrl,
-    program: vault.program,
+    program: vault.program || String(process.env.PR_SOCIAL_PROGRAM || '').trim(),
     stats: vault.stats,
     queueCount: vault.queue.length,
     activeTask: vault.activeTask || null
   });
 });
+
+app.get('/api/vault/token', handleGetTokenStatus);
+app.get('/api/token', handleGetTokenStatus);
+app.get('/api/pr/token', handleGetTokenStatus);
 
 app.post('/api/vault/token', handleSaveToken);
 app.post('/api/vault/save', handleSaveToken);
@@ -464,6 +523,15 @@ app.get('/api/tasks/queue', (req, res) => {
   });
 });
 
+function popNextTask(vault) {
+  if (vault.activeTask) return vault.activeTask;
+  const nextTask = vault.queue.shift() || null;
+  if (!nextTask) return null;
+  nextTask.claimedAt = new Date().toISOString();
+  vault.activeTask = nextTask;
+  return nextTask;
+}
+
 function handleClaimOne(req, res) {
   const vault = readVault();
   if (vault.activeTask) {
@@ -475,15 +543,12 @@ function handleClaimOne(req, res) {
     });
   }
 
-  const nextTask = vault.queue.shift() || null;
+  const nextTask = popNextTask(vault);
   if (!nextTask) {
     return res.json({ ok: true, task: null, queueCount: 0, message: 'Antrean batch kosong.' });
   }
 
-  nextTask.claimedAt = new Date().toISOString();
-  vault.activeTask = nextTask;
   writeVault(vault);
-
   res.json({
     ok: true,
     task: nextTask,
@@ -494,12 +559,25 @@ function handleClaimOne(req, res) {
 app.post('/api/tasks/claim', handleClaimOne);
 app.get('/api/tasks/next', handleClaimOne);
 
-// --- Lapor Selesai 1 Tugas (lewat /report batch 1 item) & Lanjut ---
+app.post('/api/tasks/reset-active', (req, res) => {
+  const vault = readVault();
+  const requeue = Boolean(req.body?.requeue);
+  if (vault.activeTask && requeue) {
+    const t = { ...vault.activeTask, claimedAt: null };
+    vault.queue.unshift(t);
+  }
+  vault.activeTask = null;
+  writeVault(vault);
+  res.json({ ok: true, queueCount: vault.queue.length, activeTask: null });
+});
+
+// --- Lapor Selesai 1 Tugas (lewat /report batch 1 item) ---
 app.post('/api/tasks/submit', async (req, res) => {
   const vault = readVault();
   const task = req.body?.task || vault.activeTask;
   const orderId = Number(req.body?.order_id ?? task?.order_id);
   const account = String(req.body?.account ?? task?.account ?? '').trim();
+  const autoNext = req.body?.autoNext !== false;
 
   if (!orderId || !account) {
     return res.status(400).json({ ok: false, error: 'order_id dan account wajib ada.' });
@@ -523,15 +601,23 @@ app.post('/api/tasks/submit', async (req, res) => {
     vault.history.unshift({
       order_id: orderId,
       account,
+      url: task?.url || '',
+      action: 'submitted',
       status: firstResult?.status || 'settled',
       reward,
       at: new Date().toISOString()
     });
     vault.history = vault.history.slice(0, 100);
 
-    if (vault.activeTask && Number(vault.activeTask.order_id) === orderId && vault.activeTask.account === account) {
+    if (
+      vault.activeTask &&
+      Number(vault.activeTask.order_id) === orderId &&
+      vault.activeTask.account === account
+    ) {
       vault.activeTask = null;
     }
+
+    const nextTask = autoNext ? popNextTask(vault) : null;
     writeVault(vault);
 
     res.json({
@@ -539,24 +625,42 @@ app.post('/api/tasks/submit', async (req, res) => {
       settled: Number(data?.settled || 0),
       result: firstResult,
       stats: vault.stats,
-      queueCount: vault.queue.length
+      queueCount: vault.queue.length,
+      nextTask
     });
   } catch (err) {
     res.status(err.status || 500).json({ ok: false, error: err.message, retry_after: err.retryAfter });
   }
 });
 
-// --- Ignore / Cancel 1 Tugas (lepas assignment ke PR.SOCIAL) ---
-async function handleReleaseTask(endpoint, statKey, req, res) {
+// --- Penolakan / Lewat (/ignore) vs Link Rusak (/cancel) ---
+async function handleReleaseTask(mode, req, res) {
+  const isBrokenLink = mode === 'cancel';
+  const endpoint = isBrokenLink ? '/cancel' : '/ignore';
+  const statKey = isBrokenLink ? 'canceled' : 'ignored';
+  const actionLabel = isBrokenLink ? 'broken_link' : 'rejected_ignore';
+
   const vault = readVault();
-  const task = vault.activeTask;
+  const task = req.body?.task || vault.activeTask;
   const orderId = Number(req.body?.order_id ?? task?.order_id);
   const account = String(req.body?.account ?? task?.account ?? '').trim();
+  const reason = String(
+    req.body?.reason || (isBrokenLink ? 'link_rusak_atau_tidak_bisa_diakses' : 'ditolak_user')
+  ).trim();
+  const autoNext = req.body?.autoNext !== false;
 
   if (!orderId || !account) {
     vault.activeTask = null;
+    const nextTask = autoNext ? popNextTask(vault) : null;
     writeVault(vault);
-    return res.json({ ok: true, queueCount: vault.queue.length });
+    return res.json({
+      ok: true,
+      mode,
+      action: actionLabel,
+      stats: vault.stats,
+      queueCount: vault.queue.length,
+      nextTask
+    });
   }
 
   try {
@@ -564,22 +668,64 @@ async function handleReleaseTask(endpoint, statKey, req, res) {
       method: 'GET',
       query: { order_id: orderId, account_identity: account }
     });
+
     vault.stats[statKey] += 1;
-    vault.activeTask = null;
+    vault.history.unshift({
+      order_id: orderId,
+      account,
+      url: task?.url || '',
+      action: actionLabel,
+      reason,
+      at: new Date().toISOString()
+    });
+    vault.history = vault.history.slice(0, 100);
+
+    if (
+      vault.activeTask &&
+      Number(vault.activeTask.order_id) === orderId &&
+      vault.activeTask.account === account
+    ) {
+      vault.activeTask = null;
+    }
+
+    const nextTask = autoNext ? popNextTask(vault) : null;
     writeVault(vault);
-    res.json({ ok: true, stats: vault.stats, queueCount: vault.queue.length });
+
+    res.json({
+      ok: true,
+      mode,
+      action: actionLabel,
+      message: isBrokenLink
+        ? 'Link rusak dilaporkan ke PR.SOCIAL (/cancel). Slot dilepas dan antrean siap lanjut.'
+        : 'Tugas ditolak/dilepas ke PR.SOCIAL (/ignore). Slot dilepas dan antrean siap lanjut.',
+      stats: vault.stats,
+      queueCount: vault.queue.length,
+      nextTask
+    });
   } catch (err) {
-    // Jika sudah expired/lepas di server, bersihkan activeTask lokal agar tidak macet
+    const rejectedErrors = new Set([
+      'order_not_taken',
+      'account_identity_invalid',
+      'api_token_invalid'
+    ]);
     if (err.message === 'order_not_taken') {
       vault.activeTask = null;
       writeVault(vault);
     }
-    res.status(err.status || 500).json({ ok: false, error: err.message });
+    res.status(err.status || 500).json({
+      ok: false,
+      mode,
+      rejected: rejectedErrors.has(err.message),
+      error: err.message,
+      retry_after: err.retryAfter
+    });
   }
 }
 
-app.post('/api/tasks/ignore', (req, res) => handleReleaseTask('/ignore', 'ignored', req, res));
-app.post('/api/tasks/cancel', (req, res) => handleReleaseTask('/cancel', 'canceled', req, res));
+app.post('/api/tasks/ignore', (req, res) => handleReleaseTask('ignore', req, res));
+app.post('/api/tasks/reject', (req, res) => handleReleaseTask('ignore', req, res));
+app.post('/api/tasks/cancel', (req, res) => handleReleaseTask('cancel', req, res));
+app.post('/api/tasks/broken-link', (req, res) => handleReleaseTask('cancel', req, res));
 
 // --- Chat & Slash Commands ---
 function handleSlashCommand(cmdText, vault) {
@@ -595,8 +741,12 @@ function handleSlashCommand(cmdText, vault) {
     }
     return 'Gunakan POST /api/tasks/claim untuk mengambil 1 tugas dari antrean batch.';
   }
-  if (cmd === '/cek') return `Terkirim=${vault.stats.submitted}, Terverifikasi=${vault.stats.verified}, SaldoEstimasi=$${vault.stats.nominal.toFixed(4)}.`;
-  if (cmd === '/rusak') return `Diabaikan=${vault.stats.ignored}, Dibatalkan=${vault.stats.canceled}.`;
+  if (cmd === '/cek') {
+    return `Terkirim=${vault.stats.submitted}, Terverifikasi=${vault.stats.verified}, SaldoEstimasi=$${vault.stats.nominal.toFixed(4)}.`;
+  }
+  if (cmd === '/rusak') {
+    return `Link rusak (cancel)=${vault.stats.canceled}, Ditolak/dilewati (ignore)=${vault.stats.ignored}.`;
+  }
   return null;
 }
 
