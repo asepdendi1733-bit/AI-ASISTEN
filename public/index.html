@@ -200,9 +200,9 @@
       </div>
 
       <div class="grid-3">
-        <input id="serviceIdInput" type="number" min="1" value="30" placeholder="service_id" />
-        <input id="batchCountInput" type="number" min="1" max="200" value="2" placeholder="Jumlah" />
-        <input id="accountInput" type="text" list="accountPresets" value="dens3912" placeholder="Akun / username" autocomplete="off" />
+        <input id="serviceIdInput" type="text" value="all" placeholder="service_id / all" />
+        <input id="batchCountInput" type="number" min="1" max="200" value="20" placeholder="Jumlah" />
+        <input id="accountInput" type="text" list="accountPresets" value="dens3912" placeholder="@akun / username" autocomplete="off" />
       </div>
       <datalist id="accountPresets">
         <option value="dens3912"></option>
@@ -210,9 +210,9 @@
         <option value="dens"></option>
       </datalist>
 
-      <div class="form-stack" style="margin-top:8px">
+      <div class="grid-2-gap" style="margin-top:8px">
         <select id="serviceSelect">
-          <option value="">-- Opsional: pilih layanan dari PR.SOCIAL --</option>
+          <option value="">-- Opsional: pilih layanan aktif dari PR.SOCIAL --</option>
         </select>
       </div>
 
@@ -295,15 +295,19 @@
     const chatHistory = [];
     const sessionLogs = [];
 
-    function normalizeAccount(raw) {
-      return String(raw || '').trim().replace(/^@+/, '');
+    function formatAccountDisplay(raw) {
+      return String(raw || '').trim().replace(/\s+/g, '');
     }
 
-    const savedAcc = normalizeAccount(localStorage.getItem(ACCOUNT_KEY));
+    function toApiAccount(raw) {
+      return formatAccountDisplay(raw).replace(/^@+/, '');
+    }
+
+    const savedAcc = formatAccountDisplay(localStorage.getItem(ACCOUNT_KEY));
     if (savedAcc) els.accountInput.value = savedAcc;
 
     els.accountInput.addEventListener('change', () => {
-      const v = normalizeAccount(els.accountInput.value);
+      const v = formatAccountDisplay(els.accountInput.value);
       els.accountInput.value = v;
       if (v) localStorage.setItem(ACCOUNT_KEY, v);
     });
@@ -461,14 +465,14 @@
         els.taskMsg.textContent = `Gagal muat layanan: ${data.error || resp.status}`;
         return;
       }
-      els.serviceSelect.innerHTML = '<option value="">-- Pilih layanan dari PR.SOCIAL --</option>';
+      els.serviceSelect.innerHTML = '<option value="">-- Opsional: pilih layanan aktif dari PR.SOCIAL --</option>';
       for (const s of data.services || []) {
         const opt = document.createElement('option');
         opt.value = s.service_id;
         opt.textContent = `#${s.service_id} · ${s.name} (avail: ${s.available})`;
         els.serviceSelect.appendChild(opt);
       }
-      els.taskMsg.textContent = `${data.services.length} layanan dimuat.`;
+      els.taskMsg.textContent = `${data.services.length} layanan aktif dimuat.`;
     });
 
     els.serviceSelect.addEventListener('change', () => {
@@ -476,12 +480,13 @@
     });
 
     document.getElementById('btnCheckAccount').addEventListener('click', async () => {
-      const account = normalizeAccount(els.accountInput.value);
+      const displayAccount = formatAccountDisplay(els.accountInput.value);
+      const account = toApiAccount(displayAccount);
       if (!account) {
         els.taskMsg.textContent = 'Isi nama akun dulu.';
         return;
       }
-      els.taskMsg.textContent = `Mengecek akun ${account} di PR.SOCIAL...`;
+      els.taskMsg.textContent = `Mengecek akun ${displayAccount} di PR.SOCIAL...`;
       const resp = await fetch('/api/pr/accounts');
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.ok) {
@@ -492,23 +497,27 @@
       const found = list.some((a) =>
         [a.account, a.username, a.identity, a.account_identity]
           .filter(Boolean)
-          .some((v) => normalizeAccount(v).toLowerCase() === account.toLowerCase())
+          .some((v) => toApiAccount(v).toLowerCase() === account.toLowerCase())
       );
       els.taskMsg.textContent = found
-        ? `Akun "${account}" terdaftar & aktif di PR.SOCIAL.`
-        : `Akun "${account}" tidak terlihat di daftar aktif PR.SOCIAL.`;
+        ? `Akun "${displayAccount}" terdaftar & aktif di PR.SOCIAL.`
+        : `Akun "${displayAccount}" tidak terlihat di daftar aktif PR.SOCIAL.`;
     });
 
     document.getElementById('btnFetchBatch').addEventListener('click', async () => {
-      const service_id = Number(els.serviceIdInput.value);
-      const count = Number(els.batchCountInput.value || 2);
-      const account = normalizeAccount(els.accountInput.value);
+      const rawSid = String(els.serviceIdInput.value || '').trim();
+      const service_id =
+        !rawSid || rawSid.toLowerCase() === 'all' ? 'all' : Number(rawSid);
+      const count = Number(els.batchCountInput.value || 20);
+      const displayAccount = formatAccountDisplay(els.accountInput.value);
+      const account = toApiAccount(displayAccount);
+
       if (!account) {
         els.taskMsg.textContent = 'Nama akun wajib diisi sebelum ambil batch.';
         return;
       }
-      els.accountInput.value = account;
-      localStorage.setItem(ACCOUNT_KEY, account);
+      els.accountInput.value = displayAccount;
+      localStorage.setItem(ACCOUNT_KEY, displayAccount);
 
       els.taskMsg.textContent = 'Mengambil batch...';
       const resp = await fetch('/api/tasks/batch', {
@@ -521,15 +530,17 @@
         els.taskMsg.textContent = `Gagal batch: ${data.error || resp.status}`;
         return;
       }
-      els.taskMsg.textContent = `+${data.addedCount} tugas masuk (antrean: ${data.queueCount}).`;
+      const matchNote = data.accountMatched ? 'akun cocok' : 'tanpa filter akun paksa';
+      els.taskMsg.textContent = `+${data.addedCount} tugas masuk (antrean: ${data.queueCount}, ${matchNote}).`;
       await refreshMeta();
     });
 
     document.getElementById('btnClaimOne').addEventListener('click', async () => {
-      const account = normalizeAccount(els.accountInput.value);
-      if (account) {
-        els.accountInput.value = account;
-        localStorage.setItem(ACCOUNT_KEY, account);
+      const displayAccount = formatAccountDisplay(els.accountInput.value);
+      const account = toApiAccount(displayAccount);
+      if (displayAccount) {
+        els.accountInput.value = displayAccount;
+        localStorage.setItem(ACCOUNT_KEY, displayAccount);
       }
       els.taskMsg.textContent = 'Mengambil 1 tugas...';
       const resp = await fetch('/api/tasks/claim', {
@@ -559,7 +570,7 @@
 
     async function doneAction(endpoint, label) {
       if (!activeTask) return;
-      const acc = normalizeAccount(activeTask.account || els.accountInput.value);
+      const acc = toApiAccount(activeTask.account || els.accountInput.value);
       els.taskMsg.textContent = `Memproses ${label}...`;
       const resp = await fetch(endpoint, {
         method: 'POST',
@@ -572,7 +583,7 @@
         await refreshMeta();
         return;
       }
-      pushLog(activeTask.order_id, acc, label);
+      pushLog(activeTask.order_id, activeTask.account || acc, label);
       renderTask(data.nextTask, data.queueCount);
       els.taskMsg.textContent = data.message || `${label} berhasil.`;
       await refreshMeta();
