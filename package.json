@@ -1,15 +1,14 @@
 {
-  "name": "pr-social-ai-v4",
-  "version": "4.3.0",
-  "description": "PR.SOCIAL AI V4 Full Version - In-app API key vault, 13 core API v1 endpoints, 6 Traffic API endpoints (manual-only task manager)",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js",
-    "test": "node test.js"
-  },
+  "name": "pr-social-ai-v404.3.0",
+  "version": "404.3.0",
+  "private": true,
   "engines": {
     "node": ">=18.0.0"
   },
-  "dependencies": {},
-  "license": "MIT"
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
 }
