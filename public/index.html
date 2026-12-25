@@ -117,7 +117,7 @@ const FALLBACK_HTML = `<!DOCTYPE html>
     async function cekStatus() {
       pushChat("/status", true);
       try {
-        const r = await fetch("/api/status");
+        const r = await fetch("/api/status", { cache: "no-store" });
         const d = await r.json();
         $("token-sub").textContent = d.tokenLabel || "Token: tersambung";
         $("st-token").textContent = d.tokenStatus || "OK";
@@ -213,14 +213,20 @@ async function writeStore(store) {
 }
 
 function sendJson(res, status, data) {
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
   res.end(JSON.stringify(data));
 }
 
 function readJsonBody(req) {
   return new Promise((resolve) => {
     let body = "";
-    req.on("data", (chunk) => (body += chunk));
+    req.on("data", (chunk) => {
+      body += chunk;
+      if (body.length > 1_000_000) req.destroy();
+    });
     req.on("end", () => {
       try {
         resolve(body ? JSON.parse(body) : {});
@@ -228,6 +234,7 @@ function readJsonBody(req) {
         resolve({});
       }
     });
+    req.on("error", () => resolve({}));
   });
 }
 
@@ -280,7 +287,7 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer(async (req, res) => {
-  const urlObj = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+  const urlObj = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   const pathname = urlObj.pathname;
 
   if (req.method === "GET" && pathname === "/api/status") {
@@ -402,18 +409,21 @@ const server = http.createServer(async (req, res) => {
   const targetFile = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
   const filePath = path.resolve(PUBLIC_DIR, targetFile);
   if (!filePath.startsWith(PUBLIC_DIR + path.sep) && filePath !== PUBLIC_DIR) {
-    res.writeHead(403);
+    res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
     return res.end("Forbidden");
   }
 
   try {
     const data = await fs.readFile(filePath);
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
+    res.writeHead(200, {
+      "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+      "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=300",
+    });
     return res.end(data);
   } catch {
     if (pathname === "/") {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
       return res.end(FALLBACK_HTML);
     }
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
