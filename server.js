@@ -1,10 +1,16 @@
-import express from "express";
-import fs from "fs/promises";
-import path from "path";
+const express = require("express");
+const fs = require("fs/promises");
+const path = require("path");
 
+const app = express();
 const router = express.Router();
+
+const PORT = process.env.PORT || 3000;
 const QUEUE_FILE = path.resolve("./data/bot_queue.json");
-const PR_SOCIAL_BASE = "https://api.pr.social/api/v1"; // sesuai screenshot[span_1](start_span)[span_1](end_span)
+const PR_SOCIAL_BASE = process.env.PR_SOCIAL_BASE || "https://api.pr.social/api/v1";
+
+app.use(express.json());
+app.use(express.static(path.resolve("./public")));
 
 let fileLock = Promise.resolve();
 function withLock(fn) {
@@ -31,7 +37,6 @@ async function writeStore(store) {
   await fs.writeFile(QUEUE_FILE, JSON.stringify(store, null, 2), "utf8");
 }
 
-// Helper panggil API PR Social (sesuaikan endpoint & header token aslimu)
 async function fetchBatchFromPrSocial(limit = 5) {
   const token = process.env.PR_SOCIAL_TOKEN;
   const res = await fetch(`${PR_SOCIAL_BASE}/tasks/claim`, {
@@ -57,10 +62,18 @@ async function checkLinkAlive(url) {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 7000);
-    const res = await fetch(url, { method: "HEAD", signal: controller.signal, redirect: "follow" });
+    const res = await fetch(url, {
+      method: "HEAD",
+      signal: controller.signal,
+      redirect: "follow",
+    });
     clearTimeout(timer);
     if (res.status === 405) {
-      const getRes = await fetch(url, { method: "GET", signal: controller.signal, redirect: "follow" });
+      const getRes = await fetch(url, {
+        method: "GET",
+        signal: controller.signal,
+        redirect: "follow",
+      });
       return getRes.ok;
     }
     return res.ok;
@@ -69,12 +82,21 @@ async function checkLinkAlive(url) {
   }
 }
 
-// 1. TOMBOL "Ambil dari Server PR Social" -> klaim batch & simpan ke daftar bot
+router.get("/api/status", async (req, res) => {
+  const store = await readStore();
+  res.json({
+    ok: true,
+    tokenStatus: process.env.PR_SOCIAL_TOKEN ? "OK" : "MISSING",
+    tokenLabel: process.env.PR_SOCIAL_TOKEN ? "Token: tersambung" : "Token: belum diatur",
+    queueCount: store.queue.length,
+    message: "Status OK: server aktif.",
+  });
+});
+
 router.post("/api/tasks/fetch-server", async (req, res) => {
   try {
     const requested = Number(req.body?.limit ?? req.body?.batch_size ?? 5);
     const limit = Math.min(Math.max(Number.isFinite(requested) ? requested : 5, 1), 20);
-
     const claimed = await fetchBatchFromPrSocial(limit);
 
     const result = await withLock(async () => {
@@ -114,7 +136,6 @@ router.post("/api/tasks/fetch-server", async (req, res) => {
   }
 });
 
-// 2. TOMBOL "Ambil Tugas dari Bot Saya" -> ambil 1 tugas terdepan dari daftar bot
 router.post("/api/tasks/next-local", async (req, res) => {
   try {
     const out = await withLock(async () => {
@@ -130,7 +151,6 @@ router.post("/api/tasks/next-local", async (req, res) => {
   }
 });
 
-// 3. Eksekusi 1 tugas -> cek link rusak, kalau rusak balikin broken_link biar UI lanjut
 router.post("/api/tasks/:id/execute", async (req, res) => {
   const { id } = req.params;
   const taskUrl = req.body?.task?.url || req.body?.url || "";
@@ -146,7 +166,6 @@ router.post("/api/tasks/:id/execute", async (req, res) => {
     });
   }
 
-  // Di sini taruh aksi utama tugas (misal lapor/submit ke PR Social)
   return res.json({
     ok: true,
     id,
@@ -155,4 +174,8 @@ router.post("/api/tasks/:id/execute", async (req, res) => {
   });
 });
 
-export default router;
+app.use(router);
+
+app.listen(PORT, () => {
+  console.log(`Server berjalan di port ${PORT}`);
+});
