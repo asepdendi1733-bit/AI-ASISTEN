@@ -21,9 +21,20 @@ async function readStore() {
     return {
       queue: Array.isArray(parsed.queue) ? parsed.queue : [],
       seenIds: Array.isArray(parsed.seenIds) ? parsed.seenIds : [],
+      verifying: Array.isArray(parsed.verifying) ? parsed.verifying : [],
+      stats: {
+        nominal: Number(parsed.stats?.nominal || 0),
+        done: Number(parsed.stats?.done || 0),
+        verif: Number(parsed.stats?.verif ?? 5),
+      },
     };
   } catch {
-    return { queue: [], seenIds: [] };
+    return {
+      queue: [],
+      seenIds: [],
+      verifying: [],
+      stats: { nominal: 0, done: 0, verif: 5 },
+    };
   }
 }
 
@@ -51,7 +62,7 @@ function readJsonBody(req) {
   });
 }
 
-async function fetchBatchFromPrSocial(limit = 5) {
+async function fetchBatchFromPrSocial(limit = 20) {
   const token = process.env.PR_SOCIAL_TOKEN;
   const res = await fetch(`${PR_SOCIAL_BASE}/tasks/claim`, {
     method: "POST",
@@ -76,18 +87,10 @@ async function checkLinkAlive(url) {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 7000);
-    const res = await fetch(url, {
-      method: "HEAD",
-      signal: controller.signal,
-      redirect: "follow",
-    });
+    const res = await fetch(url, { method: "HEAD", signal: controller.signal, redirect: "follow" });
     clearTimeout(timer);
     if (res.status === 405) {
-      const getRes = await fetch(url, {
-        method: "GET",
-        signal: controller.signal,
-        redirect: "follow",
-      });
+      const getRes = await fetch(url, { method: "GET", signal: controller.signal, redirect: "follow" });
       return getRes.ok;
     }
     return res.ok;
@@ -95,122 +98,6 @@ async function checkLinkAlive(url) {
     return false;
   }
 }
-
-const FALLBACK_HTML = `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Server Aktif - PR Social Bot</title>
-  <style>
-    body{margin:0;padding:16px;font-family:system-ui,sans-serif;background:#0b101b;color:#e2e8f0}
-    .wrap{max-width:480px;margin:0 auto}
-    .card{background:#131b2e;border:1px solid #253352;border-radius:16px;padding:16px}
-    .title{margin:0;font-size:18px;font-weight:700}
-    .sub{margin:4px 0 14px;font-size:13px;color:#94a3b8}
-    .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    #btn-cek{grid-column:1/-1}
-    button{padding:12px 10px;border:0;border-radius:10px;font-weight:600;font-size:13px;color:#fff;cursor:pointer}
-    .s{background:#2b3446}.p{background:#2563eb}.g{background:#10b981}
-    button:disabled{opacity:.55;cursor:not-allowed}
-    .box{margin-top:12px;background:#19233a;border:1px solid #253352;border-radius:12px;padding:12px;font-size:13px;color:#cbd5e1}
-    .bar{margin-top:10px;display:flex;justify-content:space-between;font-size:12px;color:#94a3b8}
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <div class="card">
-      <h1 class="title">Server aktif</h1>
-      <p class="sub" id="token-label">Token: mengecek...</p>
-      <div class="btns">
-        <button id="btn-cek" class="s" type="button">Cek Status</button>
-        <button id="btn-server" class="p" type="button">Ambil dari Server PR Social</button>
-        <button id="btn-bot" class="g" type="button">Ambil Tugas dari Bot Saya</button>
-      </div>
-      <div class="box" id="status">Belum ada tugas aktif.</div>
-      <div class="bar">
-        <span>Antrean bot: <strong id="q-count">0</strong></span>
-        <span>Rusak/skip: <strong id="b-count">0</strong></span>
-      </div>
-    </div>
-  </div>
-  <script>
-    const $ = (id) => document.getElementById(id);
-    let running = false, broken = 0;
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const setStatus = (m) => { $("status").textContent = m; };
-    const setQueue = (n) => { $("q-count").textContent = String(Math.max(0, n || 0)); };
-
-    async function cekStatus() {
-      $("btn-cek").disabled = true;
-      try {
-        const r = await fetch("/api/status");
-        const d = await r.json();
-        $("token-label").textContent = d.tokenLabel || "Token: -";
-        setQueue(d.queueCount);
-        setStatus(d.message || "Status OK.");
-      } catch (e) { setStatus("Gagal cek status: " + e.message); }
-      finally { $("btn-cek").disabled = false; }
-    }
-
-    $("btn-cek").addEventListener("click", cekStatus);
-
-    $("btn-server").addEventListener("click", async () => {
-      $("btn-server").disabled = true;
-      setStatus("Mengambil batch tugas dari server PR Social...");
-      try {
-        const r = await fetch("/api/tasks/fetch-server", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ limit: 5 })
-        });
-        const d = await r.json();
-        if (!r.ok || !d.ok) throw new Error(d.message || "Gagal ambil server");
-        setQueue(d.totalQueue);
-        setStatus(\`Berhasil ambil \${d.added} tugas. Total di daftar bot: \${d.totalQueue}.\`);
-      } catch (e) { setStatus("Error ambil server: " + e.message); }
-      finally { $("btn-server").disabled = false; }
-    });
-
-    $("btn-bot").addEventListener("click", async () => {
-      if (running) return;
-      running = true;
-      $("btn-bot").disabled = true;
-      $("btn-server").disabled = true;
-      try {
-        while (true) {
-          const r = await fetch("/api/tasks/next-local", { method: "POST" });
-          const d = await r.json();
-          setQueue(d.remainingQueue);
-          const task = d.task;
-          if (!task || !task.id) {
-            setStatus("Semua tugas di daftar bot sudah selesai / antrean kosong.");
-            break;
-          }
-          setStatus(\`Mengerjakan tugas #\${task.id}...\`);
-          const er = await fetch(\`/api/tasks/\${encodeURIComponent(task.id)}/execute\`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ task })
-          });
-          const ed = await er.json();
-          if (ed.broken || ed.status === "broken_link") {
-            broken += 1;
-            $("b-count").textContent = String(broken);
-            setStatus(\`Tugas #\${task.id} link rusak, lanjut ke berikutnya...\`);
-          } else {
-            setStatus(\`Tugas #\${task.id} selesai, lanjut ke berikutnya...\`);
-          }
-          await sleep(1500);
-        }
-      } catch (e) { setStatus("Proses terhenti: " + e.message); }
-      finally { running = false; $("btn-bot").disabled = false; $("btn-server").disabled = false; }
-    });
-
-    cekStatus();
-  </script>
-</body>
-</html>`;
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -234,15 +121,26 @@ const server = http.createServer(async (req, res) => {
       tokenStatus: process.env.PR_SOCIAL_TOKEN ? "OK" : "MISSING",
       tokenLabel: process.env.PR_SOCIAL_TOKEN ? "Token: tersambung" : "Token: belum diatur",
       queueCount: store.queue.length,
+      stats: store.stats,
+      verifying: store.verifying,
       message: "Status OK: server aktif.",
     });
+  }
+
+  if (req.method === "POST" && pathname === "/api/verifying/clear") {
+    await withLock(async () => {
+      const store = await readStore();
+      store.verifying = store.verifying.filter((x) => x.status !== "completed");
+      await writeStore(store);
+    });
+    return sendJson(res, 200, { ok: true });
   }
 
   if (req.method === "POST" && pathname === "/api/tasks/fetch-server") {
     try {
       const body = await readJsonBody(req);
-      const requested = Number(body?.limit ?? body?.batch_size ?? 5);
-      const limit = Math.min(Math.max(Number.isFinite(requested) ? requested : 5, 1), 20);
+      const requested = Number(body?.limit ?? body?.batch_size ?? 20);
+      const limit = Math.min(Math.max(Number.isFinite(requested) ? requested : 20, 1), 100);
       const claimed = await fetchBatchFromPrSocial(limit);
 
       const result = await withLock(async () => {
@@ -266,17 +164,12 @@ const server = http.createServer(async (req, res) => {
           }
         }
 
-        store.seenIds = Array.from(seen).slice(-5000);
+        store.seenIds = Array.from(seen).slice(-10000);
         await writeStore(store);
         return { added, totalQueue: store.queue.length };
       });
 
-      return sendJson(res, 200, {
-        ok: true,
-        claimedCount: claimed.length,
-        added: result.added,
-        totalQueue: result.totalQueue,
-      });
+      return sendJson(res, 200, { ok: true, claimedCount: claimed.length, ...result });
     } catch (err) {
       return sendJson(res, 500, { ok: false, message: err.message });
     }
@@ -290,11 +183,7 @@ const server = http.createServer(async (req, res) => {
         await writeStore(store);
         return { task, remainingQueue: store.queue.length };
       });
-      return sendJson(res, 200, {
-        ok: true,
-        task: out.task,
-        remainingQueue: out.remainingQueue,
-      });
+      return sendJson(res, 200, { ok: true, ...out });
     } catch (err) {
       return sendJson(res, 500, { ok: false, message: err.message });
     }
@@ -305,15 +194,29 @@ const server = http.createServer(async (req, res) => {
     const id = decodeURIComponent(execMatch[1]);
     const body = await readJsonBody(req);
     const taskUrl = body?.task?.url || body?.url || "";
-
+    const handle = body?.handle || "@dens3912";
     const alive = await checkLinkAlive(taskUrl);
+
+    const updated = await withLock(async () => {
+      const store = await readStore();
+      if (alive) {
+        store.stats.done += 1;
+        store.stats.verif += 1;
+        store.verifying.unshift({ id, handle, status: "verifying" });
+        store.verifying = store.verifying.slice(0, 20);
+      }
+      await writeStore(store);
+      return store;
+    });
+
     if (!alive) {
       return sendJson(res, 200, {
         ok: false,
         id,
         status: "broken_link",
         broken: true,
-        message: "Link rusak atau tidak dapat diakses",
+        stats: updated.stats,
+        verifying: updated.verifying,
       });
     }
 
@@ -322,6 +225,8 @@ const server = http.createServer(async (req, res) => {
       id,
       status: "completed",
       broken: false,
+      stats: updated.stats,
+      verifying: updated.verifying,
     });
   }
 
@@ -338,10 +243,6 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
     return res.end(data);
   } catch {
-    if (pathname === "/") {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      return res.end(FALLBACK_HTML);
-    }
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     return res.end("Not Found");
   }
