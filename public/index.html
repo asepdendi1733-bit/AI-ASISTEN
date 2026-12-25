@@ -37,36 +37,41 @@
     .item:first-child{border-top:0}
     .hidden{display:none}
 
-    /* Anime Cewek Joget (SVG) */
+    /* Robot Joget (SVG) */
     .hero-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-    .mascot-box{width:68px;height:68px;flex:0 0 68px;border-radius:16px;background:radial-gradient(circle at 30% 20%,#1e293b,#0b1020);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
-    .anime-svg{width:64px;height:64px;transform-origin:bottom center;animation:danceBody .68s ease-in-out infinite alternate}
-    .anime-busy .anime-svg{animation:danceFast .32s ease-in-out infinite alternate}
-    .arm-l{transform-origin:22px 42px;animation:waveL .68s ease-in-out infinite alternate}
-    .arm-r{transform-origin:42px 42px;animation:waveR .68s ease-in-out infinite alternate}
-    .hair-l{transform-origin:19px 22px;animation:hairSwing .68s ease-in-out infinite alternate}
-    .hair-r{transform-origin:45px 22px;animation:hairSwing .68s ease-in-out infinite alternate-reverse}
-    .note-dot{animation:noteFloat 1.2s ease-in-out infinite}
-    @keyframes danceBody{
-      0%{transform:translateY(2px) rotate(-3deg) scale(1)}
+    .mascot-box{width:68px;height:68px;flex:0 0 68px;border-radius:16px;background:radial-gradient(circle at 30% 20%,#1e3a5f,#0b1020);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+    .robot-svg{width:62px;height:62px;transform-origin:bottom center;animation:robotDance .7s ease-in-out infinite alternate}
+    .robot-busy .robot-svg{animation:robotFast .32s ease-in-out infinite alternate}
+    .robot-ant{transform-origin:32px 14px;animation:antSwing .8s ease-in-out infinite alternate}
+    .robot-arm-l{transform-origin:16px 40px;animation:armL .7s ease-in-out infinite alternate}
+    .robot-arm-r{transform-origin:48px 40px;animation:armR .7s ease-in-out infinite alternate}
+    .robot-eye{transform-origin:center;animation:eyeBlink 4.2s infinite}
+    @keyframes robotDance{
+      0%{transform:translateY(2px) rotate(-4deg) scale(1)}
       50%{transform:translateY(-4px) rotate(0deg) scale(1.03)}
-      100%{transform:translateY(2px) rotate(3deg) scale(1)}
+      100%{transform:translateY(2px) rotate(4deg) scale(1)}
     }
-    @keyframes danceFast{
-      0%{transform:translateY(1px) rotate(-6deg) scale(1.02)}
-      100%{transform:translateY(-7px) rotate(6deg) scale(1.07)}
+    @keyframes robotFast{
+      0%{transform:translateY(1px) rotate(-7deg) scale(1.02)}
+      100%{transform:translateY(-7px) rotate(7deg) scale(1.08)}
     }
-    @keyframes waveL{0%{transform:rotate(12deg)}100%{transform:rotate(-38deg)}}
-    @keyframes waveR{0%{transform:rotate(-12deg)}100%{transform:rotate(38deg)}}
-    @keyframes hairSwing{0%{transform:rotate(-7deg)}100%{transform:rotate(9deg)}}
-    @keyframes noteFloat{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-5px);opacity:1}}
+    @keyframes antSwing{0%{transform:rotate(-12deg)}100%{transform:rotate(12deg)}}
+    @keyframes armL{0%{transform:rotate(14deg)}100%{transform:rotate(-42deg)}}
+    @keyframes armR{0%{transform:rotate(-14deg)}100%{transform:rotate(42deg)}}
+    @keyframes eyeBlink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.14)}}
 
-    .tg-box{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:#0e1621;border:1px solid #1f2b3d}
+    /* Chat Interaktif */
+    .tg-box{max-height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:#0e1621;border:1px solid #1f2b3d}
     .tg-msg{max-width:90%;background:#182533;border:1px solid #243447;border-radius:12px 12px 12px 4px;padding:8px 10px;font-size:13px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
     .tg-msg.me{align-self:flex-end;background:#2b5278;border-color:#3a6a99;border-radius:12px 12px 4px 12px}
     .tg-time{font-size:10px;color:var(--mut);text-align:right;margin-top:3px}
     .tg-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
     .tg-acts a,.tg-acts button{padding:5px 8px;font-size:11px;border-radius:8px}
+    .chat-form{display:flex;gap:8px;margin-top:8px}
+    .chat-form input{flex:1;padding:9px 11px;font-size:13px}
+    .chat-form button{padding:9px 14px;font-size:13px}
+    .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    .chip{padding:4px 8px;font-size:11px;border-radius:999px;background:#1c273b;color:#cbd5e1;border:1px solid var(--line)}
   </style>
 </head>
 <body>
@@ -74,28 +79,30 @@
     <div class="card">
       <div class="hero-head" id="heroHead">
         <div class="mascot-box">
-          <svg class="anime-svg" viewBox="0 0 64 64" fill="none" aria-label="Anime joget">
-            <circle class="note-dot" cx="11" cy="14" r="2.2" fill="#67e8f9"/>
-            <circle class="note-dot" cx="53" cy="16" r="2.2" fill="#f9a8d4"/>
-            <path class="hair-l" d="M19 20 C12 24, 10 37, 15 46 C18 39, 19 32, 22 25 Z" fill="#5eead4"/>
-            <path class="hair-r" d="M45 20 C52 24, 54 37, 49 46 C46 39, 45 32, 42 25 Z" fill="#5eead4"/>
-            <rect x="20" y="9" width="24" height="7" rx="3.5" fill="#cbd5e1"/>
-            <circle cx="19" cy="21" r="4" fill="#38bdf8"/>
-            <circle cx="45" cy="21" r="4" fill="#38bdf8"/>
-            <ellipse cx="32" cy="24" rx="13" ry="12" fill="#fde6d8"/>
-            <path d="M19 22 C20 13, 44 13, 45 22 C41 18, 36 18, 32 21 C28 18, 23 18, 19 22 Z" fill="#2dd4bf"/>
-            <circle cx="27" cy="25" r="2.2" fill="#0f172a"/>
-            <circle cx="37" cy="25" r="2.2" fill="#0f172a"/>
-            <circle cx="27.7" cy="24.3" r="0.8" fill="#fff"/>
-            <circle cx="37.7" cy="24.3" r="0.8" fill="#fff"/>
-            <ellipse cx="23.5" cy="28.5" rx="2.2" ry="1.2" fill="#fb7185" opacity=".6"/>
-            <ellipse cx="40.5" cy="28.5" rx="2.2" ry="1.2" fill="#fb7185" opacity=".6"/>
-            <path d="M29.5 30 Q32 33 34.5 30" stroke="#e11d48" stroke-width="1.8" stroke-linecap="round"/>
-            <path d="M24 38 H40 L42 48 H22 Z" fill="#a78bfa"/>
-            <path class="arm-l" d="M23 40 L13 31" stroke="#fde6d8" stroke-width="4.5" stroke-linecap="round"/>
-            <path class="arm-r" d="M41 40 L51 31" stroke="#fde6d8" stroke-width="4.5" stroke-linecap="round"/>
-            <path d="M23 48 H41 L44 55 H20 Z" fill="#60a5fa"/>
-            <path d="M27 55 V61 M37 55 V61" stroke="#fde6d8" stroke-width="3.6" stroke-linecap="round"/>
+          <svg class="robot-svg" viewBox="0 0 64 64" fill="none" aria-label="Robot joget">
+            <g class="robot-ant">
+              <line x1="32" y1="6" x2="32" y2="15" stroke="#7dd3fc" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="32" cy="6" r="3.6" fill="#38bdf8"/>
+            </g>
+            <g class="robot-arm-l">
+              <rect x="7" y="34" width="9" height="14" rx="4.5" fill="#475569"/>
+              <circle cx="11.5" cy="49" r="3" fill="#94a3b8"/>
+            </g>
+            <g class="robot-arm-r">
+              <rect x="48" y="34" width="9" height="14" rx="4.5" fill="#475569"/>
+              <circle cx="52.5" cy="49" r="3" fill="#94a3b8"/>
+            </g>
+            <rect x="14" y="15" width="36" height="26" rx="11" fill="#e2e8f0"/>
+            <rect x="19" y="20" width="26" height="15" rx="7" fill="#0f172a"/>
+            <circle class="robot-eye" cx="26.5" cy="27.5" r="3.2" fill="#38bdf8"/>
+            <circle class="robot-eye" cx="37.5" cy="27.5" r="3.2" fill="#38bdf8"/>
+            <circle cx="27.4" cy="26.6" r="1" fill="#fff"/>
+            <circle cx="38.4" cy="26.6" r="1" fill="#fff"/>
+            <path id="robotMouth" d="M27 32.5 Q32 35.5 37 32.5" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            <rect x="21" y="43" width="22" height="12" rx="5" fill="#cbd5e1"/>
+            <circle cx="32" cy="49" r="2.6" fill="#2563eb"/>
+            <rect x="23" y="55" width="6" height="5" rx="2" fill="#64748b"/>
+            <rect x="35" y="55" width="6" height="5" rx="2" fill="#64748b"/>
           </svg>
         </div>
         <div style="flex:1;min-width:0">
@@ -109,10 +116,24 @@
               <button class="sec" style="padding:5px 9px;font-size:12px" onclick="bersihkanChat()">Bersihkan</button>
             </div>
           </div>
-          <div class="mut" id="mascotStatus" style="margin-top:4px">Anime joget aktif · siap ambil tugas</div>
+          <div class="mut" id="mascotStatus" style="margin-top:4px">Robot joget aktif · siap ngobrol & ambil tugas</div>
         </div>
       </div>
+
       <div class="tg-box" id="tgChat"></div>
+
+      <form class="chat-form" onsubmit="kirimPesanChat(event)">
+        <input id="chatInput" type="text" autocomplete="off" placeholder="Ngobrol dengan AI atau ketik /status, /ambil, /batch, /cek">
+        <button type="submit">Kirim</button>
+      </form>
+
+      <div class="chips">
+        <button class="chip" type="button" onclick="jalankanPerintah('/status')">/status</button>
+        <button class="chip" type="button" onclick="jalankanPerintah('/antrean')">/antrean</button>
+        <button class="chip" type="button" onclick="jalankanPerintah('/batch')">/batch</button>
+        <button class="chip" type="button" onclick="jalankanPerintah('/ambil')">/ambil</button>
+        <button class="chip" type="button" onclick="jalankanPerintah('/cek')">/cek</button>
+      </div>
     </div>
 
     <div class="card hidden" id="settingsCard">
@@ -181,10 +202,11 @@
       submit: '/api/submit',
       check: '/api/check',
       ignore: '/api/ignore',
-      cancel: '/api/cancel'
+      cancel: '/api/cancel',
+      chat: '/api/chat'
     };
-    const STORAGE_KEY = 'ai_asisten_v4_ui_v8';
-    const CHAT_KEY = 'ai_asisten_v4_chat_v8';
+    const STORAGE_KEY = 'ai_asisten_v4_ui_v10';
+    const CHAT_KEY = 'ai_asisten_v4_chat_v10';
 
     let state = {
       batch_size: 30,
@@ -210,7 +232,7 @@
       try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch {}
       try { const c = localStorage.getItem(CHAT_KEY); if (c) chat = JSON.parse(c); } catch {}
       if (!Array.isArray(chat) || !chat.length) {
-        chat = [{ id: 'init', from: 'bot', text: 'Siap. Gunakan Ambil dari API Key untuk isi antrean, lalu Ambil dari Bot untuk 1-1.', ts: jamSekarang() }];
+        chat = [{ id: 'init', from: 'bot', text: 'Halo! Aku robot joget AI. Ngobrol bebas atau pakai /status, /antrean, /batch, /ambil, /cek, /rusak.', ts: jamSekarang() }];
       }
       document.getElementById('batchSize').value = state.batch_size || 30;
       document.getElementById('serviceId').value = state.service_id || 2;
@@ -221,7 +243,7 @@
 
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
-      try { localStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-80))); } catch {}
+      try { localStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-100))); } catch {}
     }
 
     function jamSekarang() {
@@ -233,7 +255,9 @@
     }
 
     function setMascotState(isBusy, label) {
-      document.getElementById('heroHead').classList.toggle('anime-busy', Boolean(isBusy));
+      document.getElementById('heroHead').classList.toggle('robot-busy', Boolean(isBusy));
+      const mouth = document.getElementById('robotMouth');
+      if (mouth) mouth.setAttribute('d', isBusy ? 'M26 32 Q32 38 38 32' : 'M27 32.5 Q32 35.5 37 32.5');
       if (label) document.getElementById('mascotStatus').textContent = label;
     }
 
@@ -244,7 +268,7 @@
     }
 
     function bersihkanChat() {
-      chat = [{ id: 'reset', from: 'bot', text: 'Chat dibersihkan.', ts: jamSekarang() }];
+      chat = [{ id: 'reset', from: 'bot', text: 'Chat dibersihkan. Silakan ngobrol lagi.', ts: jamSekarang() }];
       saveState();
       renderChat();
     }
@@ -266,6 +290,59 @@
         return `<div class="tg-msg ${m.from === 'me' ? 'me' : ''}">${esc(m.text)}${acts}<div class="tg-time">${esc(m.ts || '')}</div></div>`;
       }).join('');
       box.scrollTop = box.scrollHeight;
+    }
+
+    async function jalankanPerintah(raw) {
+      const text = String(raw || '').trim();
+      if (!text) return;
+      pushChat('me', text);
+      const low = text.toLowerCase();
+
+      if (low === '/status') return await cekMeta(true);
+      if (low === '/antrean') {
+        return pushChat('bot', `Antrean bot: ${state.botQueue.length} | Aktif: ${state.active ? '#' + state.active.order_id : '-'} | Verif: ${state.queue.filter(x => x.status === 'on_check').length}`);
+      }
+      if (low === '/ambil') return await ambilDariBot();
+      if (low === '/batch') return await ambilDariApiKey();
+      if (low === '/cek') {
+        if (state.active) return await verifItem(state.active.order_id, state.active.account);
+        if (state.queue[0]) return await verifItem(state.queue[0].order_id, state.queue[0].account);
+        return pushChat('bot', 'Belum ada tugas aktif atau antrean verifikasi.');
+      }
+      if (low === '/rusak') return await laporkanLinkRusak();
+
+      setMascotState(true, 'AI sedang berpikir...');
+      try {
+        const d = await apiReq(API.chat, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            history: chat.slice(-8),
+            context: {
+              token_configured: state.token_configured,
+              queue_count: state.botQueue.length,
+              active_order_id: state.active?.order_id || null,
+              done: state.done || 0,
+              verif_pending: state.queue.filter(x => x.status === 'on_check').length
+            }
+          })
+        });
+        pushChat('bot', d.reply || 'Siap.');
+      } catch (e) {
+        pushChat('bot', `Gagal memanggil AI: ${e.message}`);
+      } finally {
+        setMascotState(false, 'Robot joget aktif · siap ngobrol & ambil tugas');
+      }
+    }
+
+    function kirimPesanChat(e) {
+      e.preventDefault();
+      const inp = document.getElementById('chatInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = '';
+      jalankanPerintah(val);
     }
 
     function setErr(msg) {
@@ -354,7 +431,7 @@
       return data;
     }
 
-    async function cekMeta() {
+    async function cekMeta(reportToChat = false) {
       try {
         const d = await apiReq(API.meta);
         state.token_configured = Boolean(d.token_configured);
@@ -363,8 +440,12 @@
         if (d.base_url) state.base_url = d.base_url;
         saveState();
         renderAll();
+        if (reportToChat) {
+          pushChat('bot', `Status: token=${state.token_configured ? 'OK' : 'NO'} (${state.token_source}), antrean=${state.botQueue.length}, selesai=${state.done}.`);
+        }
       } catch (e) {
         setErr(e.message);
+        if (reportToChat) pushChat('bot', `Gagal cek status: ${e.message}`);
       }
     }
 
@@ -384,7 +465,7 @@
         state.token_masked = d.token_masked || state.token_masked;
         document.getElementById('cfgMsg').textContent = `Tersimpan (${state.token_masked || 'OK'})`;
         saveState();
-        await cekMeta();
+        await cekMeta(true);
         setMascotState(false, 'Token tersimpan');
       } catch (e) {
         setErr(e.message);
@@ -399,7 +480,7 @@
         state.token_configured = false;
         state.token_masked = '-';
         saveState();
-        await cekMeta();
+        await cekMeta(true);
       } catch (e) {
         setErr(e.message);
       }
@@ -430,30 +511,17 @@
       stopFlag = false;
       syncButtons();
       setMascotState(true, `Menarik ${state.batch_size} tugas dari API Key...`);
-      pushChat('me', `/ambil_apikey batch=${state.batch_size} svc=${state.service_id}`);
+      pushChat('me', `/batch limit=${state.batch_size} svc=${state.service_id}`);
 
       try {
-        let added = 0;
-        let fetched = 0;
-        try {
-          const d = await apiReq(API.fetchServer, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ limit: state.batch_size, service_id: state.service_id, account_identity: state.account })
-          });
-          const list = d.tasks || d.orders || d.data || d.items || [];
-          fetched = Array.isArray(list) ? list.length : Number(d.claimedCount || 0);
-          added = enqueueTasks(list);
-        } catch {
-          for (let i = 0; i < state.batch_size && !stopFlag; i++) {
-            const qs = new URLSearchParams({ service_id: String(state.service_id), account_identity: state.account });
-            const d = await apiReq(`${API.getOrder}?${qs.toString()}`);
-            const t = d.response || d.order || d;
-            if (!(t?.id ?? t?.order_id)) break;
-            fetched += 1;
-            added += enqueueTasks([t]);
-          }
-        }
+        const d = await apiReq(API.fetchServer, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ limit: state.batch_size, service_id: state.service_id, account_identity: state.account })
+        });
+        const list = d.tasks || d.orders || d.data || d.items || [];
+        const fetched = Array.isArray(list) ? list.length : Number(d.claimedCount || 0);
+        const added = enqueueTasks(list);
         saveState();
         renderAll();
         pushChat('bot', `API Key: terambil ${fetched} tugas (+${added} masuk bot). Antrean: ${state.botQueue.length}.`);
@@ -598,7 +666,7 @@
 
     loadState();
     renderAll();
-    cekMeta();
+    cekMeta(false);
   </script>
 </body>
 </html>
