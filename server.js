@@ -205,10 +205,12 @@ async function callGeminiChat(messages, systemPrompt) {
 
   const model = normalizeGeminiModel(process.env.GEMINI_MODEL);
   const useInteractions =
-    String(process.env.GEMINI_USE_INTERACTIONS || 'true').toLowerCase() !== 'false';
+    String(process.env.GEMINI_USE_INTERACTIONS || 'true').toLowerCase() === 'true';
   const transcript = messages
     .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
     .join('\n');
+
+  let lastInteractionError = '';
 
   if (useInteractions) {
     const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
@@ -233,17 +235,15 @@ async function callGeminiChat(messages, systemPrompt) {
     }
 
     if (resp.ok) {
+      console.log('INTERACTION_KEYS:', data ? Object.keys(data) : [], 'STATUS:', data?.status);
       const text = extractInteractionText(data);
       if (text) return { text, provider: 'gemini-interactions', model };
-      if (data?.status === 'completed' && Number(data?.usage?.total_output_tokens || 0) === 0) {
-        throw new Error('Model mengembalikan 0 output token (coba kirim ulang atau ubah prompt)');
+      lastInteractionError = 'Respon Gemini selesai tapi teks kosong';
+    } else {
+      lastInteractionError = data?.error?.message || `Gemini HTTP ${resp.status}`;
+      if (resp.status !== 404 && resp.status !== 400) {
+        throw new Error(lastInteractionError);
       }
-      throw new Error('Respon Gemini selesai tapi teks kosong');
-    }
-
-    if (resp.status !== 404 && resp.status !== 400) {
-      const msg = data?.error?.message || `Gemini HTTP ${resp.status}`;
-      throw new Error(msg);
     }
   }
 
@@ -277,11 +277,14 @@ async function callGeminiChat(messages, systemPrompt) {
 
   if (!resp.ok) {
     const msg = data?.error?.message || `Gemini HTTP ${resp.status}`;
-    throw new Error(msg);
+    throw new Error(lastInteractionError ? `${lastInteractionError}; fallback: ${msg}` : msg);
   }
 
+  console.log('GENCONTENT_KEYS:', data ? Object.keys(data) : []);
   const text = extractGenerateContentText(data);
-  if (!text) throw new Error('Respon Gemini kosong.');
+  if (!text) {
+    throw new Error(lastInteractionError || 'Respon Gemini kosong.');
+  }
   return { text, provider: 'gemini-generateContent', model };
 }
 
