@@ -195,20 +195,15 @@
       <div class="panel-head">
         <div>
           <h2>Siap ambil tugas</h2>
-          <p class="muted">Ambil batch ke antrean, lalu tampilkan 1 per 1 sesuai akun</p>
+          <p class="muted">Ambil batch ke antrean, lalu tampilkan 1 per 1 sesuai nama akun bebas</p>
         </div>
       </div>
 
       <div class="grid-3">
         <input id="serviceIdInput" type="text" value="all" placeholder="service_id / all" />
         <input id="batchCountInput" type="number" min="1" max="200" value="20" placeholder="Jumlah" />
-        <input id="accountInput" type="text" list="accountPresets" value="dens3912" placeholder="@akun / username" autocomplete="off" />
+        <input id="accountInput" type="text" value="" placeholder="Nama akun bebas (mis. usman)" autocomplete="off" />
       </div>
-      <datalist id="accountPresets">
-        <option value="dens3912"></option>
-        <option value="dens1912"></option>
-        <option value="dens"></option>
-      </datalist>
 
       <div class="grid-2-gap" style="margin-top:8px">
         <select id="serviceSelect">
@@ -261,7 +256,7 @@
   </div>
 
   <script>
-    const ACCOUNT_KEY = 'ai_asisten_pr_account_v1';
+    const ACCOUNT_KEY = 'ai_asisten_pr_account_v2';
     const els = {
       tokenBadge: document.getElementById('tokenBadge'),
       tokenHint: document.getElementById('tokenHint'),
@@ -310,6 +305,7 @@
       const v = formatAccountDisplay(els.accountInput.value);
       els.accountInput.value = v;
       if (v) localStorage.setItem(ACCOUNT_KEY, v);
+      else localStorage.removeItem(ACCOUNT_KEY);
     });
 
     function fmtTime() {
@@ -495,19 +491,18 @@
       }
       const list = Array.isArray(data.accounts) ? data.accounts : (Array.isArray(data.data) ? data.data : []);
       const found = list.some((a) =>
-        [a.account, a.username, a.identity, a.account_identity]
+        [a.account, a.username, a.identity, a.account_identity, a.name]
           .filter(Boolean)
           .some((v) => toApiAccount(v).toLowerCase() === account.toLowerCase())
       );
       els.taskMsg.textContent = found
         ? `Akun "${displayAccount}" terdaftar & aktif di PR.SOCIAL.`
-        : `Akun "${displayAccount}" tidak terlihat di daftar aktif PR.SOCIAL.`;
+        : `Akun "${displayAccount}" tidak terlihat di daftar aktif PR.SOCIAL (tetap bisa dicoba kirim).`;
     });
 
     document.getElementById('btnFetchBatch').addEventListener('click', async () => {
       const rawSid = String(els.serviceIdInput.value || '').trim();
-      const service_id =
-        !rawSid || rawSid.toLowerCase() === 'all' ? 'all' : Number(rawSid);
+      const service_id = !rawSid || rawSid.toLowerCase() === 'all' ? 'all' : Number(rawSid);
       const count = Number(els.batchCountInput.value || 20);
       const displayAccount = formatAccountDisplay(els.accountInput.value);
       const account = toApiAccount(displayAccount);
@@ -519,7 +514,7 @@
       els.accountInput.value = displayAccount;
       localStorage.setItem(ACCOUNT_KEY, displayAccount);
 
-      els.taskMsg.textContent = 'Mengambil batch...';
+      els.taskMsg.textContent = `Mengambil batch untuk ${account}...`;
       const resp = await fetch('/api/tasks/batch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -527,11 +522,11 @@
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.ok) {
-        els.taskMsg.textContent = `Gagal batch: ${data.error || resp.status}`;
+        els.taskMsg.textContent = `Gagal batch (${account}): ${data.error || resp.status}`;
         return;
       }
-      const matchNote = data.accountMatched ? 'akun cocok' : 'tanpa filter akun paksa';
-      els.taskMsg.textContent = `+${data.addedCount} tugas masuk (antrean: ${data.queueCount}, ${matchNote}).`;
+      const matchNote = data.accountMatched ? 'terdaftar di PR' : 'dikirim bebas';
+      els.taskMsg.textContent = `+${data.addedCount} tugas masuk untuk ${data.accountSent || account} (antrean: ${data.queueCount}, ${matchNote}).`;
       await refreshMeta();
     });
 
@@ -554,7 +549,7 @@
         return;
       }
       renderTask(data.task, data.queueCount);
-      els.taskMsg.textContent = data.task ? `Tugas #${data.task.order_id} aktif.` : 'Antrean kosong.';
+      els.taskMsg.textContent = data.task ? `Tugas #${data.task.order_id} aktif (${data.task.account}).` : 'Antrean kosong.';
     });
 
     document.getElementById('btnResetActive').addEventListener('click', async () => {
@@ -597,7 +592,7 @@
       renderLogs();
     });
 
-    addBubble('bot', 'Siap. Ada tugas PR.SOCIAL apa yang bisa saya bantu hari ini?');
+    addBubble('bot', 'Siap. Ketik nama akun bebas (misalnya usman) lalu ambil tugas PR.SOCIAL.');
     refreshMeta();
   </script>
 </body>
