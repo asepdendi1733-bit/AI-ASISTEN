@@ -3,332 +3,229 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Server Aktif - PR Social Bot</title>
+  <title>PR Social Bot</title>
   <style>
-    :root {
-      --bg: #0b101b;
-      --card: #131b2e;
-      --card-2: #19233a;
-      --border: #253352;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --blue: #2563eb;
-      --green: #10b981;
-      --slate: #2b3446;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 16px;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-
-    .wrap {
-      max-width: 480px;
-      margin: 0 auto;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-    }
-
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .avatar {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      background: var(--card-2);
-      display: grid;
-      place-items: center;
-      font-size: 26px;
-      border: 1px solid var(--border);
-    }
-
-    .title {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 700;
-    }
-
-    .subtitle {
-      margin: 2px 0 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1.6fr;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .box {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 14px;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .stat {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 6px;
-      text-align: center;
-    }
-
-    .stat small {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .stat strong {
-      font-size: 15px;
-    }
-
-    .action-buttons {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    #btn-cek-status {
-      grid-column: 1 / -1;
-    }
-
-    .btn {
-      padding: 12px 10px;
-      border: none;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-      color: #fff;
-    }
-
-    .btn-secondary { background: var(--slate); }
-    .btn-primary { background: var(--blue); }
-    .btn-success { background: var(--green); }
-
-    .btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .status-box {
-      margin-top: 12px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-
-    .queue-bar {
-      margin-top: 10px;
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--muted);
-    }
+    :root{--bg:#090d16;--panel:#111827;--panel2:#182235;--line:#26344d;--txt:#e5e7eb;--mut:#94a3b8;--blue:#2563eb;--green:#16a34a;--chip:#1f2937}
+    *{box-sizing:border-box}
+    body{margin:0;padding:14px;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    .app{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+    .row-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .h{margin:0;font-size:16px;font-weight:700}
+    .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#14532d;color:#86efac}
+    .mini-btns{display:flex;gap:8px;margin-top:10px}
+    .mini-btn{border:1px solid var(--line);background:var(--chip);color:var(--txt);padding:6px 12px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer}
+    .chat{margin-top:12px;display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto}
+    .msg{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4}
+    .msg.me{align-self:flex-end;background:#1d4ed8;border-color:#2563eb}
+    .time{display:block;text-align:right;font-size:10px;color:var(--mut);margin-top:4px}
+    .srv-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+    .bot-ico{width:54px;height:54px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;font-size:26px}
+    .srv-sub{font-size:13px;color:var(--mut);margin-top:2px}
+    .inputs{display:grid;grid-template-columns:86px 1fr;gap:8px;margin-bottom:10px}
+    .inp{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:11px;padding:10px 12px;font-size:14px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+    .st{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:8px 6px;text-align:center}
+    .st small{display:block;font-size:11px;color:var(--mut)}
+    .st strong{font-size:15px}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .btn{border:0;border-radius:11px;padding:13px 10px;font-size:13px;font-weight:700;color:#fff;cursor:pointer}
+    .btn-server{background:var(--blue)}
+    .btn-bot{background:var(--green)}
+    .btn:disabled,.mini-btn:disabled{opacity:.55;cursor:not-allowed}
+    .note{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;color:var(--mut)}
+    .verif-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+    .verif-title{margin:0;font-size:15px;font-weight:700}
+    .verif-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:13px}
+    .btn-cek-hsl{background:var(--green);border:0;color:#fff;border-radius:9px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="app">
     <div class="card">
-      <div class="header">
-        <div class="avatar">🤖</div>
+      <div class="row-top">
+        <h2 class="h">Chat Bot</h2>
+        <span class="badge" id="vault-badge">Token OK (app_vault)</span>
+      </div>
+      <div class="mini-btns">
+        <button class="mini-btn" id="btn-api-pr" type="button">API PR</button>
+        <button class="mini-btn" id="btn-clear-chat" type="button">Bersihkan</button>
+      </div>
+      <div class="chat" id="chat-box">
+        <div class="msg">Respon: account_not_confirmed<span class="time">18.03</span></div>
+        <div class="msg me">/status<span class="time">18.15</span></div>
+        <div class="msg">Status: token_configured=true, source=app_vault, base_url=https://api.pr.social/api/v1<span class="time">18.15</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="srv-head">
+        <div class="bot-ico">🤖</div>
         <div>
-          <h1 class="title">Server aktif</h1>
-          <p class="subtitle" id="token-state">Token: tersambung</p>
+          <div class="h" style="font-size:17px">Server aktif</div>
+          <div class="srv-sub" id="token-sub">Token: tersambung</div>
         </div>
       </div>
-
-      <div class="row-2">
-        <div class="box" id="batch-limit">1</div>
-        <div class="box" id="account-handle">@dens3912</div>
+      <div class="inputs">
+        <input class="inp" id="batch-input" type="number" min="1" max="100" value="20" />
+        <input class="inp" id="handle-input" type="text" value="@dens3912" />
       </div>
-
       <div class="stats">
-        <div class="stat"><small>Token</small><strong id="stat-token">OK</strong></div>
-        <div class="stat"><small>Nominal</small><strong id="stat-nominal">0</strong></div>
-        <div class="stat"><small>Berhasil</small><strong id="stat-done">0</strong></div>
-        <div class="stat"><small>Verif</small><strong id="stat-verif">5</strong></div>
+        <div class="st"><small>Token</small><strong id="st-token">OK</strong></div>
+        <div class="st"><small>Antrean</small><strong id="st-queue">0</strong></div>
+        <div class="st"><small>Berhasil</small><strong id="st-done">0</strong></div>
+        <div class="st"><small>Verif</small><strong id="st-verif">5</strong></div>
       </div>
-
-      <div class="action-buttons">
-        <button id="btn-cek-status" class="btn btn-secondary" type="button">
-          Cek Status
-        </button>
-        <button id="btn-ambil-server" class="btn btn-primary" type="button">
-          Ambil dari Server PR Social
-        </button>
-        <button id="btn-ambil-bot" class="btn btn-success" type="button">
-          Ambil Tugas dari Bot Saya
-        </button>
+      <div class="actions">
+        <button class="btn btn-server" id="btn-server" type="button">Ambil Server</button>
+        <button class="btn btn-bot" id="btn-bot" type="button">Ambil Tugas di Bot</button>
       </div>
+    </div>
 
-      <div class="status-box" id="task-status-text">
-        Belum ada tugas aktif. Tekan salah satu tombol di atas.
+    <div class="note" id="note-box">Belum ada tugas aktif. Tekan Ambil Server lalu Ambil Tugas di Bot.</div>
+
+    <div class="card">
+      <div class="verif-head">
+        <h3 class="verif-title">Sedang Verifikasi (Non-Blokir)</h3>
+        <button class="mini-btn" id="btn-hapus-selesai" type="button">Hapus Selesai</button>
       </div>
-
-      <div class="queue-bar">
-        <span>Antrean bot: <strong id="queue-count">0</strong></span>
-        <span>Rusak/skip: <strong id="broken-count">0</strong></span>
+      <div id="verif-list">
+        <div class="verif-item">
+          <div><strong>#4665130</strong> (@dens3912)</div>
+          <button class="btn-cek-hsl" type="button" onclick="this.textContent='Dicek'">Cek Hasil</button>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    // Sesuaikan endpoint backend kamu di sini
-    const CONFIG = {
-      statusUrl: "/api/status",
-      fetchServerUrl: "/api/tasks/fetch-server",
-      nextLocalUrl: "/api/tasks/next-local",
-      executeUrl: (id) => `/api/tasks/${encodeURIComponent(id)}/execute`,
-      delayMs: 1500
-    };
-
-    const el = {
-      cekStatus: document.getElementById("btn-cek-status"),
-      ambilServer: document.getElementById("btn-ambil-server"),
-      ambilBot: document.getElementById("btn-ambil-bot"),
-      statusText: document.getElementById("task-status-text"),
-      queueCount: document.getElementById("queue-count"),
-      brokenCount: document.getElementById("broken-count"),
-      statDone: document.getElementById("stat-done"),
-      statVerif: document.getElementById("stat-verif"),
-      statNominal: document.getElementById("stat-nominal")
-    };
-
-    let isRunning = false;
-    let brokenTotal = 0;
-
+    const $ = (id) => document.getElementById(id);
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let running = false;
 
-    function setStatus(msg) {
-      el.statusText.textContent = msg;
+    const nowTime = () => new Date().toTimeString().slice(0, 5);
+    const pushChat = (text, me = false) => {
+      const div = document.createElement("div");
+      div.className = "msg" + (me ? " me" : "");
+      div.innerHTML = text + '<span class="time">' + nowTime() + "</span>";
+      $("chat-box").appendChild(div);
+      $("chat-box").scrollTop = $("chat-box").scrollHeight;
+    };
+    const setNote = (text) => { $("note-box").textContent = text; };
+
+    function renderVerif(items) {
+      if (!Array.isArray(items) || !items.length) return;
+      $("verif-list").innerHTML = items.map((it) => `
+        <div class="verif-item">
+          <div><strong>#${it.id}</strong> (${it.handle || $("handle-input").value || "@dens3912"}) — <small>${it.status}</small></div>
+          <button class="btn-cek-hsl" type="button" onclick="this.textContent='OK'">Cek Hasil</button>
+        </div>
+      `).join("");
     }
 
-    function updateCounters(queueLen) {
-      if (typeof queueLen === "number") {
-        el.queueCount.textContent = String(queueLen);
-      }
-      el.brokenCount.textContent = String(brokenTotal);
-    }
-
-    el.cekStatus.addEventListener("click", async () => {
-      el.cekStatus.disabled = true;
-      setStatus("Mengecek status server & token...");
+    async function cekStatus() {
+      pushChat("/status", true);
       try {
-        const res = await fetch(CONFIG.statusUrl);
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.message || "Gagal cek status");
-        if (typeof data.queueCount === "number") updateCounters(data.queueCount);
-        setStatus(data.message || "Status OK: token tersambung.");
-      } catch (err) {
-        setStatus(`Cek status gagal: ${err.message}`);
+        const r = await fetch("/api/status");
+        const d = await r.json();
+        $("token-sub").textContent = d.tokenLabel || "Token: tersambung";
+        $("st-token").textContent = d.tokenStatus || "OK";
+        $("st-queue").textContent = d.queueCount ?? 0;
+        if (d.stats) {
+          $("st-done").textContent = d.stats.done ?? 0;
+          $("st-verif").textContent = d.stats.verif ?? 0;
+        }
+        renderVerif(d.verifying);
+        pushChat(`Status: antrean=${d.queueCount ?? 0}, token=${d.tokenStatus}`);
+      } catch (e) {
+        pushChat("Error status: " + e.message);
+      }
+    }
+
+    $("btn-api-pr").addEventListener("click", cekStatus);
+    $("btn-clear-chat").addEventListener("click", () => { $("chat-box").innerHTML = ""; });
+    $("btn-hapus-selesai").addEventListener("click", async () => {
+      await fetch("/api/verifying/clear", { method: "POST" });
+      cekStatus();
+    });
+
+    // 1. Ambil banyak sekaligus dari server PR Social ke antrean bot
+    $("btn-server").addEventListener("click", async () => {
+      const limit = Math.min(Math.max(parseInt($("batch-input").value, 10) || 20, 1), 100);
+      $("btn-server").disabled = true;
+      setNote(`Mengambil ${limit} tugas dari server PR Social...`);
+      try {
+        const r = await fetch("/api/tasks/fetch-server", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ limit })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) throw new Error(d.message || "Gagal ambil server");
+        $("st-queue").textContent = d.totalQueue ?? 0;
+        pushChat(`Ambil server: +${d.added} tugas (antrean: ${d.totalQueue})`);
+        setNote(`Berhasil ambil ${d.added} tugas. Total antrean di bot: ${d.totalQueue}.`);
+      } catch (e) {
+        pushChat("Error ambil server: " + e.message);
+        setNote("Error ambil server: " + e.message);
       } finally {
-        el.cekStatus.disabled = false;
+        $("btn-server").disabled = false;
       }
     });
 
-    el.ambilServer.addEventListener("click", async () => {
-      el.ambilServer.disabled = true;
-      setStatus("Mengambil batch tugas dari server PR Social...");
-      try {
-        const res = await fetch(CONFIG.fetchServerUrl, { method: "POST" });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.message || "Gagal ambil dari server");
-
-        const added = data.added ?? 0;
-        const totalQueue = data.totalQueue ?? 0;
-        updateCounters(totalQueue);
-        setStatus(`Berhasil ambil ${added} tugas dari server PR Social. Total di daftar bot: ${totalQueue}.`);
-      } catch (err) {
-        setStatus(`Error ambil server: ${err.message}`);
-      } finally {
-        el.ambilServer.disabled = false;
-      }
-    });
-
-    el.ambilBot.addEventListener("click", async () => {
-      if (isRunning) return;
-      isRunning = true;
-      el.ambilBot.disabled = true;
-      el.ambilServer.disabled = true;
+    // 2. Ambil tugas di bot 1 per 1 (selesai atau link rusak -> lanjut ke berikutnya)
+    $("btn-bot").addEventListener("click", async () => {
+      if (running) return;
+      running = true;
+      $("btn-bot").disabled = true;
+      $("btn-server").disabled = true;
+      let seq = 0;
 
       try {
         while (true) {
-          setStatus("Mengambil 1 tugas berikutnya dari daftar bot...");
-          const res = await fetch(CONFIG.nextLocalUrl, { method: "POST" });
-          const data = await res.json().catch(() => ({}));
+          const r = await fetch("/api/tasks/next-local", { method: "POST" });
+          const d = await r.json();
+          $("st-queue").textContent = d.remainingQueue ?? 0;
 
-          if (typeof data.remainingQueue === "number") {
-            updateCounters(data.remainingQueue);
-          }
-
-          const task = data.task || data;
+          const task = d.task;
           if (!task || !task.id) {
-            setStatus("Semua tugas di daftar bot sudah selesai atau antrean kosong.");
+            setNote(seq ? `Selesai mengirim ${seq} tugas. Antrean bot kosong.` : "Antrean bot kosong. Tekan Ambil Server dulu.");
             break;
           }
 
-          setStatus(`Mengerjakan tugas #${task.id} (satu per satu)...`);
-          const execRes = await fetch(CONFIG.executeUrl(task.id), { method: "POST" });
-          const result = await execRes.json().catch(() => ({}));
+          seq += 1;
+          pushChat(`Tugas #${task.id}${task.url ? " — " + task.url : ""}`);
+          setNote(`[${seq}] Mengirim tugas #${task.id} (sisa antrean: ${d.remainingQueue ?? 0})...`);
 
-          if (result.status === "broken_link" || result.broken) {
-            brokenTotal += 1;
-            updateCounters();
-            setStatus(`Tugas #${task.id} link rusak/tidak valid, lanjut ke pekerjaan berikutnya...`);
-          } else if (!execRes.ok) {
-            brokenTotal += 1;
-            updateCounters();
-            setStatus(`Tugas #${task.id} gagal (${result.message || "error"}), lanjut ke berikutnya...`);
-          } else {
-            const doneNow = Number(el.statDone.textContent || 0) + 1;
-            el.statDone.textContent = String(doneNow);
-            if (typeof result.verif === "number") el.statVerif.textContent = String(result.verif);
-            if (typeof result.nominal === "number") el.statNominal.textContent = String(result.nominal);
-            setStatus(`Tugas #${task.id} selesai, lanjut ke pekerjaan berikutnya...`);
+          const er = await fetch(`/api/tasks/${encodeURIComponent(task.id)}/execute`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ task, handle: $("handle-input").value || "@dens3912" })
+          });
+          const ed = await er.json();
+          if (ed.stats) {
+            $("st-done").textContent = ed.stats.done ?? $("st-done").textContent;
+            $("st-verif").textContent = ed.stats.verif ?? $("st-verif").textContent;
           }
+          renderVerif(ed.verifying);
 
-          await sleep(CONFIG.delayMs);
+          if (ed.broken || ed.status === "broken_link") {
+            pushChat(`#${task.id} link rusak -> lanjut`);
+          } else {
+            pushChat(`#${task.id} selesai -> lanjut`);
+          }
+          await sleep(1200);
         }
-      } catch (err) {
-        setStatus(`Proses terhenti: ${err.message}`);
+      } catch (e) {
+        setNote("Terhenti: " + e.message);
       } finally {
-        isRunning = false;
-        el.ambilBot.disabled = false;
-        el.ambilServer.disabled = false;
+        running = false;
+        $("btn-bot").disabled = false;
+        $("btn-server").disabled = false;
       }
     });
+
+    cekStatus();
   </script>
 </body>
 </html>
