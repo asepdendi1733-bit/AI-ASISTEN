@@ -77,6 +77,10 @@ function maskToken(token) {
   return `${t.slice(0, 7)}...${t.slice(-4)}`;
 }
 
+function normalizeAccount(raw) {
+  return String(raw || '').trim().replace(/^@+/, '');
+}
+
 function normalizeGeminiModel(rawModel) {
   const cleaned = String(rawModel || 'gemini-3.5-flash-lite')
     .trim()
@@ -420,11 +424,22 @@ app.delete('/api/token', handleDeleteToken);
 app.delete('/api/pr/token', handleDeleteToken);
 
 // --- PR.SOCIAL Services & Accounts ---
+async function fetchActiveServices(vault) {
+  const data = await callPrApi(vault, '/services', { method: 'GET' });
+  const list = Array.isArray(data?.services) ? data.services : [];
+  return list.filter((s) => {
+    const sid = Number(s?.service_id);
+    const active = s?.active === undefined ? true : Boolean(s.active);
+    const avail = s?.available === undefined ? 1 : Number(s.available);
+    return Number.isFinite(sid) && sid > 0 && active && avail > 0;
+  });
+}
+
 app.get('/api/pr/services', async (req, res) => {
   const vault = readVault();
   try {
-    const data = await callPrApi(vault, '/services', { method: 'GET' });
-    res.json({ ok: true, services: Array.isArray(data?.services) ? data.services : [] });
+    const services = await fetchActiveServices(vault);
+    res.json({ ok: true, services });
   } catch (err) {
     res.status(err.status || 500).json({ ok: false, error: err.message, retry_after: err.retryAfter });
   }
@@ -443,50 +458,152 @@ app.get('/api/pr/accounts', async (req, res) => {
   }
 });
 
+async function resolveAccountInfo(vault, requestedAccount) {
+  const clean = normalizeAccount(requestedAccount);
+  if (!clean) return { account: '', matched: false, platform: '' };
+  try {
+    const data = await callPrApi(vault, '/accounts', {
+      method: 'GET',
+      query: { status: 'active', limit: 200 }
+    });
+    const list = Array.isArray(data?.accounts)
+      ? data.accounts
+      : Array.isArray(data?.data)
+        ? data.data
+        : [];
+    const found = list.find((a) =>
+      [a?.account, a?.username, a?.identity, a?.account_identity]
+        .filter(Boolean)
+        .some((v) => normalizeAccount(v).toLowerCase() === clean.toLowerCase())
+    );
+    if (found) {
+      return {
+        account: normalizeAccount(found.account || found.username || clean),
+        matched: true,
+        platform: String(found.platform || '').toLowerCase()
+      };
+    }
+  } catch {
+    // Biarkan lanjut tanpa memblokir alur utama
+  }
+  return { account: clean, matched: false, platform: '' };
+}
+
 // --- Batch Pull dari PR.SOCIAL (/getOrders) ---
 async function handleBatchFetch(req, res) {
   const vault = readVault();
-  const serviceId = Number(req.body?.service_id ?? req.body?.serviceId);
+  const rawServiceId = req.body?.service_id ?? req.body?.serviceId;
+  const scanAll =
+    rawServiceId === undefined ||
+    rawServiceId === null ||
+    String(rawServiceId).trim() === '' ||
+    String(rawServiceId).trim().toLowerCase() === 'all' ||
+    Number(rawServiceId) === 0;
   const count = Math.min(200, Math.max(1, Number(req.body?.count ?? 50)));
-
-  if (!Number.isFinite(serviceId) || serviceId <= 0) {
-    return res.status(400).json({ ok: false, error: 'service_id wajib diisi (angka).' });
-  }
+  const requestedAccount = normalizeAccount(req.body?.account);
 
   try {
-    const data = await callPrApi(vault, '/getOrders', {
-      method: 'POST',
-      body: { service_id: serviceId, count }
-    });
+    const accInfo = await resolveAccountInfo(vault, requestedAccount);
+    const activeServices = await fetchActiveServices(vault);
+    const activeMap = new Map(activeServices.map((s) => [Number(s.service_id), s]));
 
-    const orders = Array.isArray(data?.orders) ? data.orders : [];
+    let candidateIds = [];
+    if (!scanAll) {
+      const sid = Number(rawServiceId);
+      if (!Number.isFinite(sid) || sid <= 0) {
+        return res.status(400).json({ ok: false, error: 'service_id wajib diisi (angka atau all).' });
+      }
+      if (activeMap.size > 0 && !activeMap.has(sid)) {
+        return res.status(400).json({
+          ok: false,
+          error: `service_id_invalid: layanan #${sid} tidak aktif atau tidak ada di /services.`
+        });
+      }
+      candidateIds = [sid];
+    } else {
+      const filtered = accInfo.platform
+        ? activeServices.filter((s) => String(s?.platform || '').toLowerCase() === accInfo.platform)
+        : activeServices;
+      candidateIds = (filtered.length ? filtered : activeServices)
+        .map((s) => Number(s.service_id))
+        .slice(0, 8);
+    }
+
+    if (!candidateIds.length) {
+      return res.status(400).json({ ok: false, error: 'Tidak ada layanan aktif di /services.' });
+    }
+
     const seenKeys = new Set(vault.queue.map((t) => `${t.order_id}:${t.account}`));
     if (vault.activeTask) {
       seenKeys.add(`${vault.activeTask.order_id}:${vault.activeTask.account}`);
     }
 
     const added = [];
-    for (const o of orders) {
-      const key = `${o.order_id}:${o.account}`;
-      if (!seenKeys.has(key)) {
-        seenKeys.add(key);
-        const item = {
-          uid: crypto.randomUUID(),
-          order_id: o.order_id,
-          url: o.url,
-          account: o.account,
-          reward: Number(o.reward || 0),
-          hold_days: o.hold_days ?? null,
-          service_id: data.service_id || serviceId,
-          platform: data.platform || '',
-          action: data.action || '',
-          ttl: Number(data.ttl || 600),
-          claimedAt: null,
-          fetchedAt: new Date().toISOString()
-        };
-        vault.queue.push(item);
-        added.push(item);
+    const errors = [];
+    let lastMeta = {};
+
+    for (const sid of candidateIds) {
+      const remaining = count - added.length;
+      if (remaining <= 0) break;
+
+      try {
+        const body = { service_id: sid, count: remaining };
+        if (accInfo.matched && accInfo.account) {
+          body.account = accInfo.account;
+        }
+
+        const data = await callPrApi(vault, '/getOrders', { method: 'POST', body });
+        lastMeta = data || {};
+        const orders = Array.isArray(data?.orders) ? data.orders : [];
+
+        for (const o of orders) {
+          const orderAccount = normalizeAccount(o.account);
+          if (
+            accInfo.matched &&
+            orderAccount &&
+            orderAccount.toLowerCase() !== accInfo.account.toLowerCase()
+          ) {
+            continue;
+          }
+          const finalAccount = accInfo.matched ? accInfo.account : orderAccount || accInfo.account;
+          const key = `${o.order_id}:${finalAccount}`;
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            vault.queue.push({
+              uid: crypto.randomUUID(),
+              order_id: o.order_id,
+              url: o.url,
+              account: finalAccount,
+              source_account: orderAccount,
+              reward: Number(o.reward || 0),
+              hold_days: o.hold_days ?? null,
+              service_id: data.service_id || sid,
+              platform: data.platform || '',
+              action: data.action || '',
+              ttl: Number(data.ttl || 600),
+              claimedAt: null,
+              fetchedAt: new Date().toISOString()
+            });
+            added.push(o);
+          }
+        }
+      } catch (err) {
+        errors.push({ service_id: sid, error: err.message, retry_after: err.retryAfter });
+        if (!scanAll) break;
+        if (err.message === 'account_not_confirmed') break;
       }
+    }
+
+    if (!added.length && errors.length) {
+      const first = errors[0];
+      return res.status(400).json({
+        ok: false,
+        error: first.error,
+        retry_after: first.retry_after,
+        triedServices: candidateIds,
+        accountMatched: accInfo.matched,
+        errors
+      });
     }
 
     vault.stats.fetched += added.length;
@@ -494,10 +611,14 @@ async function handleBatchFetch(req, res) {
 
     res.json({
       ok: true,
-      issued: Number(data?.issued ?? orders.length),
+      scanAll,
+      triedServices: candidateIds,
+      accountMatched: accInfo.matched,
+      issued: Number(lastMeta?.issued ?? added.length),
       addedCount: added.length,
       queueCount: vault.queue.length,
-      skipped: Array.isArray(data?.skipped) ? data.skipped : [],
+      skipped: Array.isArray(lastMeta?.skipped) ? lastMeta.skipped : [],
+      errors,
       activeTask: vault.activeTask || null
     });
   } catch (err) {
@@ -523,10 +644,22 @@ app.get('/api/tasks/queue', (req, res) => {
   });
 });
 
-function popNextTask(vault) {
+function popNextTask(vault, preferredAccount = '') {
   if (vault.activeTask) return vault.activeTask;
-  const nextTask = vault.queue.shift() || null;
+  if (!vault.queue.length) return null;
+
+  const target = normalizeAccount(preferredAccount).toLowerCase();
+  let idx = 0;
+  if (target) {
+    const foundIdx = vault.queue.findIndex(
+      (t) => normalizeAccount(t.account).toLowerCase() === target
+    );
+    if (foundIdx >= 0) idx = foundIdx;
+  }
+
+  const [nextTask] = vault.queue.splice(idx, 1);
   if (!nextTask) return null;
+  if (preferredAccount) nextTask.account = normalizeAccount(preferredAccount);
   nextTask.claimedAt = new Date().toISOString();
   vault.activeTask = nextTask;
   return nextTask;
@@ -534,6 +667,8 @@ function popNextTask(vault) {
 
 function handleClaimOne(req, res) {
   const vault = readVault();
+  const preferredAccount = normalizeAccount(req.body?.account ?? req.query?.account);
+
   if (vault.activeTask) {
     return res.json({
       ok: true,
@@ -543,7 +678,7 @@ function handleClaimOne(req, res) {
     });
   }
 
-  const nextTask = popNextTask(vault);
+  const nextTask = popNextTask(vault, preferredAccount);
   if (!nextTask) {
     return res.json({ ok: true, task: null, queueCount: 0, message: 'Antrean batch kosong.' });
   }
@@ -571,12 +706,12 @@ app.post('/api/tasks/reset-active', (req, res) => {
   res.json({ ok: true, queueCount: vault.queue.length, activeTask: null });
 });
 
-// --- Lapor Selesai 1 Tugas (lewat /report batch 1 item) ---
+// --- Lapor Selesai 1 Tugas ---
 app.post('/api/tasks/submit', async (req, res) => {
   const vault = readVault();
   const task = req.body?.task || vault.activeTask;
   const orderId = Number(req.body?.order_id ?? task?.order_id);
-  const account = String(req.body?.account ?? task?.account ?? '').trim();
+  const account = normalizeAccount(req.body?.account ?? task?.account);
   const autoNext = req.body?.autoNext !== false;
 
   if (!orderId || !account) {
@@ -612,12 +747,12 @@ app.post('/api/tasks/submit', async (req, res) => {
     if (
       vault.activeTask &&
       Number(vault.activeTask.order_id) === orderId &&
-      vault.activeTask.account === account
+      normalizeAccount(vault.activeTask.account) === account
     ) {
       vault.activeTask = null;
     }
 
-    const nextTask = autoNext ? popNextTask(vault) : null;
+    const nextTask = autoNext ? popNextTask(vault, account) : null;
     writeVault(vault);
 
     res.json({
@@ -643,7 +778,7 @@ async function handleReleaseTask(mode, req, res) {
   const vault = readVault();
   const task = req.body?.task || vault.activeTask;
   const orderId = Number(req.body?.order_id ?? task?.order_id);
-  const account = String(req.body?.account ?? task?.account ?? '').trim();
+  const account = normalizeAccount(req.body?.account ?? task?.account);
   const reason = String(
     req.body?.reason || (isBrokenLink ? 'link_rusak_atau_tidak_bisa_diakses' : 'ditolak_user')
   ).trim();
@@ -683,12 +818,12 @@ async function handleReleaseTask(mode, req, res) {
     if (
       vault.activeTask &&
       Number(vault.activeTask.order_id) === orderId &&
-      vault.activeTask.account === account
+      normalizeAccount(vault.activeTask.account) === account
     ) {
       vault.activeTask = null;
     }
 
-    const nextTask = autoNext ? popNextTask(vault) : null;
+    const nextTask = autoNext ? popNextTask(vault, account) : null;
     writeVault(vault);
 
     res.json({
@@ -703,15 +838,21 @@ async function handleReleaseTask(mode, req, res) {
       nextTask
     });
   } catch (err) {
-    const rejectedErrors = new Set([
-      'order_not_taken',
-      'account_identity_invalid',
-      'api_token_invalid'
-    ]);
     if (err.message === 'order_not_taken') {
       vault.activeTask = null;
+      const nextTask = autoNext ? popNextTask(vault, account) : null;
       writeVault(vault);
+      return res.json({
+        ok: true,
+        expired: true,
+        mode,
+        message: 'Tugas sudah kedaluwarsa/terlepas di server. Slot direset dan lanjut ke tugas berikutnya.',
+        stats: vault.stats,
+        queueCount: vault.queue.length,
+        nextTask
+      });
     }
+    const rejectedErrors = new Set(['account_identity_invalid', 'api_token_invalid']);
     res.status(err.status || 500).json({
       ok: false,
       mode,
@@ -734,7 +875,7 @@ function handleSlashCommand(cmdText, vault) {
     return `Token=${getEffectiveToken(vault) ? 'OK' : 'NO'}, AntreanBatch=${vault.queue.length}, Aktif=${vault.activeTask ? `#${vault.activeTask.order_id} (${vault.activeTask.account})` : 'tidak ada'}, Model=${normalizeGeminiModel(process.env.GEMINI_MODEL)}.`;
   }
   if (cmd === '/antrean') return `Sisa antrean batch: ${vault.queue.length} tugas.`;
-  if (cmd === '/batch') return 'Panggil POST /api/tasks/batch dengan {"service_id":..., "count":50}.';
+  if (cmd === '/batch') return 'Panggil POST /api/tasks/batch dengan {"service_id":"all", "count":20, "account":"dens3912"}.';
   if (cmd === '/ambil') {
     if (vault.activeTask) {
       return `Tugas aktif: #${vault.activeTask.order_id} | ${vault.activeTask.account} | ${vault.activeTask.url}`;
