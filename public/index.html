@@ -1,217 +1,597 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PR Social Bot</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI-ASISTEN — 1 Layar</title>
   <style>
-    :root{--bg:#0b1020;--panel:#11192d;--panel2:#18233c;--line:#263554;--txt:#e5e7eb;--mut:#94a3b8;--blue:#2563eb;--green:#16a34a;--chip:#1f2b46}
+    :root{
+      --bg:#0b0f17;--card:#141b29;--line:#263248;--txt:#e5e7eb;
+      --mut:#94a3b8;--pri:#2563eb;--ok:#16a34a;--warn:#d97706;--err:#fca5a5;--danger:#b91c1c;
+    }
     *{box-sizing:border-box}
-    body{margin:0;padding:14px;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-    .app{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-    .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
-    .row-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .h{margin:0;font-size:16px;font-weight:700}
-    .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#3f2d12;color:#fbbf24}
+    body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,sans-serif;padding:14px}
+    .wrap{max-width:480px;margin:0 auto;display:grid;gap:12px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .stack{display:grid;gap:8px;margin-top:8px}
+    input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1320;color:var(--txt);font-size:14px}
+    button{border:0;border-radius:10px;padding:11px 12px;font-weight:600;font-size:14px;color:#fff;background:var(--pri);cursor:pointer}
+    button.sec{background:#233047}
+    button.ok{background:var(--ok)}
+    button.warn{background:var(--warn)}
+    button.danger{background:var(--danger)}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+    .stat{background:#0d1320;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+    .stat small{display:block;color:var(--mut);font-size:10px}
+    .stat b{font-size:14px}
+    .mut{color:var(--mut);font-size:13px}
+    .err{color:var(--err);font-size:13px;min-height:18px;margin-top:8px}
+    .badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#1e293b;color:#cbd5e1}
     .badge.ok{background:#14532d;color:#86efac}
-    .mini-btns{display:flex;gap:8px;margin-left:auto}
-    .mini-btn{border:1px solid var(--line);background:var(--chip);color:var(--txt);padding:6px 12px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer}
-    .chat{margin-top:12px;display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto}
-    .msg{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
-    .msg.me{align-self:flex-end;background:#1d4ed8;border-color:#2563eb}
-    .time{display:block;text-align:right;font-size:10px;color:var(--mut);margin-top:4px}
-    .srv-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-    .bot-ico{width:56px;height:56px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;font-size:28px}
-    .srv-sub{font-size:13px;color:var(--mut);margin-top:2px}
-    .inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-    .inp{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:11px;padding:10px 12px;font-size:14px}
-    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
-    .st{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:8px 6px;text-align:center}
-    .st small{display:block;font-size:11px;color:var(--mut)}
-    .st strong{font-size:15px}
-    .actions{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
-    .btn{border:0;border-radius:11px;padding:13px 10px;font-size:13px;font-weight:700;color:#fff;cursor:pointer}
-    .btn-server{background:var(--chip);border:1px solid var(--line)}
-    .btn-bot{background:var(--blue)}
-    .btn:disabled,.mini-btn:disabled{opacity:.55;cursor:not-allowed}
-    .note{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;color:var(--mut)}
-    .verif-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
-    .verif-title{margin:0;font-size:15px;font-weight:700}
-    .verif-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:13px}
-    .btn-cek-hsl{background:var(--green);border:0;color:#fff;border-radius:9px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}
+    .badge.warn{background:#451a03;color:#fcd34d}
+    a.btn{display:inline-block;text-decoration:none;background:#1d4ed8;color:#fff;padding:10px 12px;border-radius:10px;font-weight:600;font-size:13px}
+    .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+    .item:first-child{border-top:0}
+    .hidden{display:none}
+
+    /* Animasi Robot */
+    .bot-bar{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .bot-wrap{width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;background:#0d1320;border:1px solid var(--line);border-radius:16px}
+    .bot-svg{width:54px;height:54px;animation:botFloat 2.8s ease-in-out infinite}
+    .bot-antenna{transform-origin:32px 14px;animation:antWiggle 3.2s ease-in-out infinite}
+    .bot-eye{transform-origin:center;animation:eyeBlink 4.2s infinite}
+    .bot-arm-l{transform-origin:14px 39px;animation:armWave 2.6s ease-in-out infinite}
+    .bot-arm-r{transform-origin:50px 39px;animation:armWave 2.6s ease-in-out infinite reverse}
+    .bot-busy .bot-svg{animation:botBounce .55s ease-in-out infinite}
+    .bot-ok .bot-svg{animation:botHop .65s ease-out 2}
+    .bot-err .bot-svg{animation:botShake .38s ease-in-out 2}
+    @keyframes botFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    @keyframes botBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.04)}}
+    @keyframes botHop{0%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
+    @keyframes botShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+    @keyframes antWiggle{0%,100%{transform:rotate(0deg)}50%{transform:rotate(9deg)}}
+    @keyframes eyeBlink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+    @keyframes armWave{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-14deg)}}
+
+    /* Chat Bot */
+    .tg-box{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:#0e1621;border:1px solid #1f2b3d}
+    .tg-msg{max-width:90%;background:#182533;border:1px solid #243447;border-radius:12px 12px 12px 4px;padding:8px 10px;font-size:13px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+    .tg-msg.me{align-self:flex-end;background:#2b5278;border-color:#3a6a99;border-radius:12px 12px 4px 12px}
+    .tg-time{font-size:10px;color:var(--mut);text-align:right;margin-top:3px}
+    .tg-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+    .tg-acts a,.tg-acts button{padding:5px 8px;font-size:11px;border-radius:8px}
   </style>
 </head>
 <body>
-  <div class="app">
+  <div class="wrap">
     <div class="card">
-      <div class="row-top">
-        <h2 class="h">Chat Bot</h2>
-        <span class="badge" id="vault-badge">Token Belum Ada</span>
-        <div class="mini-btns">
-          <button class="mini-btn" id="btn-api-pr" type="button">API PR</button>
-          <button class="mini-btn" id="btn-clear-chat" type="button">Bersihkan</button>
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <div class="row">
+          <b>Chat Bot</b>
+          <span id="tokenBadge" class="badge warn">Token: cek...</span>
+        </div>
+        <div class="row">
+          <button class="sec" style="padding:5px 9px;font-size:12px" onclick="toggleSettings()">API PR</button>
+          <button class="sec" style="padding:5px 9px;font-size:12px" onclick="bersihkanChat()">Bersihkan</button>
         </div>
       </div>
-      <div class="chat" id="chat-box"></div>
+      <div class="tg-box" id="tgChat"></div>
+    </div>
+
+    <div class="card hidden" id="settingsCard">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <b>Pengaturan API PR Sosial</b>
+        <span id="tokenMask" class="mut">-</span>
+      </div>
+      <div class="mut">Token disimpan ke vault server (<code>prsa_...</code>). Kosongkan token jika hanya ingin update URL/header.</div>
+      <div class="stack">
+        <input id="apiToken" type="password" autocomplete="off" placeholder="prsa_xxxxxxxx (kosongkan jika tidak ganti)">
+        <input id="baseUrl" type="url" value="https://api.pr.social/api/v1" placeholder="Base URL (https://api.pr.social/api/v1)">
+        <input id="programHeader" type="text" placeholder="X-PR-Program opsional (contoh: app/1.0)">
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="ok" style="flex:1" onclick="simpanToken()">Simpan Token</button>
+        <button class="danger" onclick="hapusToken()">Hapus</button>
+      </div>
+      <div id="cfgMsg" class="mut" style="margin-top:8px"></div>
     </div>
 
     <div class="card">
-      <div class="srv-head">
-        <div class="bot-ico">🤖</div>
+      <div class="bot-bar" id="botBar">
+        <div class="bot-wrap">
+          <svg class="bot-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <g class="bot-antenna">
+              <line x1="32" y1="6" x2="32" y2="15" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="32" cy="6" r="3.5" fill="#60a5fa"/>
+            </g>
+            <g class="bot-arm-l"><rect x="6" y="34" width="8" height="14" rx="4" fill="#334155"/></g>
+            <g class="bot-arm-r"><rect x="50" y="34" width="8" height="14" rx="4" fill="#334155"/></g>
+            <rect x="14" y="15" width="36" height="28" rx="12" fill="#e2e8f0"/>
+            <rect x="19" y="21" width="26" height="16" rx="8" fill="#0f172a"/>
+            <circle class="bot-eye" cx="27" cy="29" r="3.2" fill="#38bdf8"/>
+            <circle class="bot-eye" cx="37" cy="29" r="3.2" fill="#38bdf8"/>
+            <path id="botMouth" d="M27 34 Q32 37 37 34" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            <rect x="21" y="45" width="22" height="12" rx="6" fill="#cbd5e1"/>
+          </svg>
+        </div>
         <div>
-          <div class="h" style="font-size:17px">Server aktif</div>
-          <div class="srv-sub" id="token-sub">Token: belum diset</div>
+          <div id="botTitle" style="font-weight:700;font-size:15px">Siap ambil tugas</div>
+          <div id="botSub" class="mut">Mode 1 layar · endpoint /api/*</div>
         </div>
       </div>
-      <div class="inputs">
-        <input class="inp" id="batch-input" type="number" min="1" max="100" value="2" />
-        <input class="inp" id="handle-input" type="text" value="dens3912" />
+
+      <div class="grid2">
+        <input id="serviceId" type="number" min="1" value="2" placeholder="service_id">
+        <input id="account" type="text" value="dens3912" placeholder="account_identity">
       </div>
+
       <div class="stats">
-        <div class="st"><small>Token</small><strong id="st-token">NO</strong></div>
-        <div class="st"><small>Nominal</small><strong id="st-nominal">0</strong></div>
-        <div class="st"><small>Berhasil</small><strong id="st-done">0</strong></div>
-        <div class="st"><small>Verif</small><strong id="st-verif">0</strong></div>
+        <div class="stat"><small>Token</small><b id="statToken">-</b></div>
+        <div class="stat"><small>Nominal</small><b id="statEarn">0</b></div>
+        <div class="stat"><small>Berhasil</small><b id="statDone">0</b></div>
+        <div class="stat"><small>Verif</small><b id="statCheck">0</b></div>
       </div>
-      <div class="actions">
-        <button class="btn btn-server" id="btn-server" type="button">Ambil dari Server</button>
-        <button class="btn btn-bot" id="btn-bot" type="button">Ambil 1-1 dari Bot</button>
+
+      <div class="row" style="margin-top:10px">
+        <button class="sec" id="btnMeta" onclick="cekMeta()">Cek Status</button>
+        <button id="btnGet" style="flex:1" onclick="ambilTugas()">Ambil Tugas</button>
       </div>
+      <div id="errBox" class="err"></div>
     </div>
 
-    <div class="note" id="note-box">Belum ada tugas aktif. Tekan Ambil dari Server lalu Ambil 1-1 dari Bot.</div>
+    <div class="card" id="activeCard">
+      <div class="mut">Belum ada tugas aktif. Tekan <b>Ambil Tugas</b>.</div>
+    </div>
 
     <div class="card">
-      <div class="verif-head">
-        <h3 class="verif-title">Sedang Verifikasi (Non-Blokir)</h3>
-        <button class="mini-btn" id="btn-hapus-selesai" type="button">Hapus Selesai</button>
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <b>Sedang Verifikasi (Non-Blokir)</b>
+        <button class="sec" style="padding:6px 10px;font-size:12px" onclick="bersihkanSelesai()">Hapus Selesai</button>
       </div>
-      <div id="verif-list"><div class="srv-sub">Kosong</div></div>
+      <div id="queueList" class="mut">Kosong</div>
     </div>
   </div>
 
   <script>
-    const $ = (id) => document.getElementById(id);
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    let running = false;
-
-    const nowTime = () => new Date().toTimeString().slice(0, 5);
-    const pushChat = (text, me = false) => {
-      const div = document.createElement("div");
-      div.className = "msg" + (me ? " me" : "");
-      div.innerHTML = text + '<span class="time">' + nowTime() + "</span>";
-      $("chat-box").appendChild(div);
-      $("chat-box").scrollTop = $("chat-box").scrollHeight;
+    const API = {
+      meta: '/api/meta',
+      saveToken: '/api/settings/token',
+      getOrder: '/api/getOrder',
+      check: '/api/check',
+      ignore: '/api/ignore',
+      cancel: '/api/cancel'
     };
-    const setNote = (text) => { $("note-box").textContent = text; };
+    const COOLDOWN_MS = 15000;
+    const STORAGE_KEY = 'ai_asisten_v4_ui_v3';
+    const CHAT_KEY = 'ai_asisten_v4_chat_v3';
 
-    function renderVerif(items) {
-      if (!Array.isArray(items) || !items.length) {
-        $("verif-list").innerHTML = '<div class="srv-sub">Kosong</div>';
+    let state = {
+      service_id: 2,
+      account: 'dens3912',
+      base_url: 'https://api.pr.social/api/v1',
+      program_header: '',
+      token_configured: false,
+      token_source: '-',
+      token_masked: '-',
+      done: 0,
+      earned_total: 0,
+      active: null,
+      queue: [],
+      lastGetAt: 0
+    };
+    let chat = [];
+    let cdTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch {}
+      try {
+        const c = localStorage.getItem(CHAT_KEY);
+        if (c) chat = JSON.parse(c);
+      } catch {}
+      if (!Array.isArray(chat) || !chat.length) {
+        chat = [{ id: 'init', from: 'bot', text: 'Bot siap. Klik API PR untuk token prsa_..., lalu Ambil Tugas.', ts: jamSekarang() }];
+      }
+      document.getElementById('serviceId').value = state.service_id || 2;
+      document.getElementById('account').value = state.account || 'dens3912';
+      document.getElementById('baseUrl').value = state.base_url || 'https://api.pr.social/api/v1';
+      document.getElementById('programHeader').value = state.program_header || '';
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      try { localStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-80))); } catch {}
+    }
+
+    function jamSekarang() {
+      return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function fmtReward(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n === 0) return '-';
+      return n < 1 ? n.toFixed(4).replace(/0+$/, '').replace(/\.$/, '') : String(n);
+    }
+
+    function pushChat(from, text, actions = []) {
+      chat.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2,7)}`, from, text, actions, ts: jamSekarang() });
+      saveState();
+      renderChat();
+    }
+
+    function bersihkanChat() {
+      chat = [{ id: 'reset', from: 'bot', text: 'Chat dibersihkan.', ts: jamSekarang() }];
+      saveState();
+      renderChat();
+    }
+
+    function toggleSettings() {
+      document.getElementById('settingsCard').classList.toggle('hidden');
+    }
+
+    function renderChat() {
+      const box = document.getElementById('tgChat');
+      box.innerHTML = chat.map(m => {
+        const acts = Array.isArray(m.actions) && m.actions.length
+          ? `<div class="tg-acts">${m.actions.map(a => {
+              if (a.type === 'link' && a.url) return `<a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.label)}</a>`;
+              if (a.type === 'check') return `<button class="warn" onclick="verifItem('${esc(a.orderId)}','${esc(a.account)}')">${esc(a.label)}</button>`;
+              return '';
+            }).join('')}</div>`
+          : '';
+        return `<div class="tg-msg ${m.from === 'me' ? 'me' : ''}">${esc(m.text)}${acts}<div class="tg-time">${esc(m.ts || '')}</div></div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setBot(mode, title, sub) {
+      const bar = document.getElementById('botBar');
+      bar.classList.remove('bot-busy', 'bot-ok', 'bot-err');
+      if (mode) bar.classList.add(`bot-${mode}`);
+      document.getElementById('botTitle').textContent = title;
+      document.getElementById('botSub').textContent = sub || '';
+      const mouth = document.getElementById('botMouth');
+      if (mode === 'err') mouth.setAttribute('d', 'M27 36 Q32 32 37 36');
+      else if (mode === 'ok') mouth.setAttribute('d', 'M26 33 Q32 39 38 33');
+      else mouth.setAttribute('d', 'M27 34 Q32 37 37 34');
+    }
+
+    function setErr(msg) {
+      document.getElementById('errBox').textContent = msg || '';
+    }
+
+    function syncInputs() {
+      state.service_id = Math.max(1, Number(document.getElementById('serviceId').value || 2));
+      state.account = (document.getElementById('account').value || 'dens3912').trim();
+      state.base_url = (document.getElementById('baseUrl').value || 'https://api.pr.social/api/v1').trim();
+      state.program_header = (document.getElementById('programHeader').value || '').trim();
+      saveState();
+    }
+
+    function updateBadge() {
+      const badge = document.getElementById('tokenBadge');
+      const statToken = document.getElementById('statToken');
+      const maskEl = document.getElementById('tokenMask');
+      maskEl.textContent = state.token_masked || state.token_source || '-';
+      if (state.token_configured) {
+        badge.textContent = `Token OK (${state.token_source})`;
+        badge.className = 'badge ok';
+        statToken.textContent = 'OK';
+      } else {
+        badge.textContent = 'Token Belum Ada';
+        badge.className = 'badge warn';
+        statToken.textContent = 'NO';
+      }
+    }
+
+    function renderAll() {
+      updateBadge();
+      document.getElementById('statDone').textContent = String(state.done || 0);
+      const earnedNum = Number(state.earned_total || 0);
+      document.getElementById('statEarn').textContent = earnedNum > 0 ? fmtReward(earnedNum) : '0';
+      const pendingCount = state.queue.filter(x => x.status === 'on_check').length;
+      document.getElementById('statCheck').textContent = String(pendingCount);
+
+      const activeCard = document.getElementById('activeCard');
+      if (!state.active) {
+        activeCard.innerHTML = `<div class="mut">Belum ada tugas aktif. Tekan <b>Ambil Tugas</b>.</div>`;
+      } else {
+        const t = state.active;
+        const rewardText = t.reward != null && t.reward !== '' ? ` · reward: ${fmtReward(t.reward)}` : '';
+        activeCard.innerHTML = `
+          <div style="font-weight:700;margin-bottom:6px">Order #${esc(t.order_id)} <span class="mut">(${esc(t.account)}${esc(rewardText)})</span></div>
+          <div class="mut" style="margin-bottom:10px;word-break:break-all">${esc(t.url || '-')}</div>
+          <div class="row">
+            ${t.url ? `<a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Buka Tugas</a>` : ''}
+            <button class="warn" style="flex:1" onclick="kirimVerifDanLanjut()">Kirim Verif & Lanjut</button>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button class="danger" style="flex:1" onclick="laporkanLinkRusak()">Link Rusak</button>
+            <button class="sec" style="flex:1" onclick="abaikanTugas()">Abaikan</button>
+          </div>
+        `;
+      }
+
+      const qBox = document.getElementById('queueList');
+      if (!state.queue.length) {
+        qBox.className = 'mut';
+        qBox.textContent = 'Kosong';
+      } else {
+        qBox.className = '';
+        qBox.innerHTML = state.queue.map(item => `
+          <div class="item">
+            <div>
+              <b>#${esc(item.order_id)}</b> <span class="mut">(${esc(item.account)})</span><br>
+              <span class="mut">${esc(item.status)}${item.reward != null ? ` · ${esc(fmtReward(item.reward))}` : ''}</span>
+            </div>
+            ${item.status === 'on_check'
+              ? `<button class="ok" style="padding:7px 10px;font-size:12px" onclick="verifItem('${esc(item.order_id)}','${esc(item.account)}')">Cek Hasil</button>`
+              : `<span class="mut">Selesai</span>`}
+          </div>
+        `).join('');
+      }
+      renderChat();
+    }
+
+    async function apiReq(url, opts = {}) {
+      const res = await fetch(url, { credentials: 'include', ...opts });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `http_${res.status}`);
+      return data;
+    }
+
+    async function simpanToken() {
+      syncInputs();
+      const apiToken = document.getElementById('apiToken').value.trim();
+      const msgEl = document.getElementById('cfgMsg');
+      setErr('');
+      msgEl.textContent = 'Menyimpan...';
+      setBot('busy', 'Menyimpan token PR Sosial...', state.base_url);
+      pushChat('me', '/set_token');
+
+      try {
+        const d = await apiReq(API.saveToken, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            api_token: apiToken || undefined,
+            base_url: state.base_url,
+            program_header: state.program_header
+          })
+        });
+        document.getElementById('apiToken').value = '';
+        state.token_configured = Boolean(d.token_configured);
+        state.token_masked = d.token_masked || state.token_masked;
+        saveState();
+        msgEl.textContent = `Tersimpan (${state.token_masked || 'OK'})`;
+        pushChat('bot', `Token PR Sosial tersimpan. Masked: ${d.token_masked || '-'}`);
+        await cekMeta();
+      } catch (e) {
+        msgEl.textContent = `Gagal: ${e.message}`;
+        setErr(`Error: ${e.message}`);
+        setBot('err', 'Gagal simpan token', e.message);
+        pushChat('bot', `Gagal simpan token: ${e.message}`);
+      }
+    }
+
+    async function hapusToken() {
+      const msgEl = document.getElementById('cfgMsg');
+      setErr('');
+      msgEl.textContent = 'Menghapus...';
+      setBot('busy', 'Menghapus token...', 'DELETE /api/settings/token');
+      pushChat('me', '/clear_token');
+
+      try {
+        await apiReq(API.saveToken, { method: 'DELETE' });
+        state.token_configured = false;
+        state.token_masked = '-';
+        saveState();
+        msgEl.textContent = 'Token dihapus dari vault.';
+        pushChat('bot', 'Token PR Sosial dihapus.');
+        await cekMeta();
+      } catch (e) {
+        msgEl.textContent = `Gagal: ${e.message}`;
+        setErr(`Error: ${e.message}`);
+        setBot('err', 'Gagal hapus token', e.message);
+      }
+    }
+
+    async function cekMeta() {
+      setErr('');
+      setBot('busy', 'Cek status server...', 'Membaca /api/meta');
+      pushChat('me', '/status');
+      try {
+        const d = await apiReq(API.meta);
+        state.token_configured = Boolean(d.token_configured);
+        state.token_source = d.token_source || 'none';
+        state.token_masked = d.token_masked || (state.token_configured ? 'env_configured' : '-');
+        if (d.base_url) {
+          state.base_url = d.base_url;
+          document.getElementById('baseUrl').value = d.base_url;
+        }
+        const trafficUsd = Number(d.stats?.totalTrafficEarnedUsd || 0);
+        if (trafficUsd > Number(state.earned_total || 0)) state.earned_total = trafficUsd;
+        saveState();
+        updateBadge();
+        renderAll();
+        setBot('ok', 'Server aktif', `Token: ${state.token_configured ? 'tersambung' : 'belum diset'}`);
+        pushChat('bot', `Status: token_configured=${state.token_configured}, source=${state.token_source}, base_url=${d.base_url || '-'}`);
+      } catch (e) {
+        setErr(`Error: ${e.message}`);
+        setBot('err', 'Gagal cek status', e.message);
+        pushChat('bot', `Gagal cek status: ${e.message}`);
+      }
+    }
+
+    function startCooldownTick() {
+      clearInterval(cdTimer);
+      const btn = document.getElementById('btnGet');
+      const tick = () => {
+        const rem = Math.max(0, COOLDOWN_MS - (Date.now() - (state.lastGetAt || 0)));
+        if (rem > 0) {
+          btn.disabled = true;
+          btn.textContent = `Tunggu ${Math.ceil(rem / 1000)}d`;
+        } else {
+          btn.disabled = false;
+          btn.textContent = 'Ambil Tugas';
+          clearInterval(cdTimer);
+        }
+      };
+      tick();
+      cdTimer = setInterval(tick, 500);
+    }
+
+    async function ambilTugas() {
+      syncInputs();
+      setErr('');
+      const rem = COOLDOWN_MS - (Date.now() - (state.lastGetAt || 0));
+      if (rem > 0) {
+        setErr(`Cooldown ${Math.ceil(rem / 1000)} detik`);
         return;
       }
-      $("verif-list").innerHTML = items.map((it) =>
-        `<div class="verif-item"><div><strong>#${it.id}</strong> (${it.handle || "dens3912"}) — <small>${it.status}</small></div><button class="btn-cek-hsl" type="button">Cek Hasil</button></div>`
-      ).join("");
+      state.lastGetAt = Date.now();
+      saveState();
+      startCooldownTick();
+
+      setBot('busy', 'Mengambil tugas...', `svc=${state.service_id} · ${state.account}`);
+      pushChat('me', `/ambil svc=${state.service_id} acct=${state.account}`);
+
+      try {
+        const qs = new URLSearchParams({ service_id: String(state.service_id), account_identity: state.account });
+        const d = await apiReq(`${API.getOrder}?${qs.toString()}`);
+        const t = d.response || d.order || d;
+        const orderId = t?.id ?? t?.order_id;
+        if (!orderId) {
+          const msg = d.error || d.message || 'tidak ada order';
+          setBot('err', 'Tugas kosong', msg);
+          pushChat('bot', `Respon: ${msg}`);
+          return;
+        }
+        state.active = {
+          order_id: String(orderId),
+          account: state.account,
+          url: t.url || '',
+          reward: t.reward ?? null
+        };
+        saveState();
+        renderAll();
+        setBot('ok', `Tugas #${orderId} siap`, 'Buka link lalu kirim verifikasi');
+        pushChat('bot', `Tugas #${orderId} diterima${t.reward != null ? ` (reward: ${fmtReward(t.reward)})` : ''}.`, [
+          ...(t.url ? [{ type: 'link', label: 'Buka', url: t.url }] : []),
+          { type: 'check', label: 'Verif', orderId: String(orderId), account: state.account }
+        ]);
+      } catch (e) {
+        setErr(`Error: ${e.message}`);
+        setBot('err', 'Gagal ambil tugas', e.message);
+        pushChat('bot', `Error: ${e.message}`);
+      }
     }
 
-    async function cekStatus() {
-      pushChat("/status", true);
+    function kirimVerifDanLanjut() {
+      if (!state.active) return;
+      const cur = state.active;
+      state.active = null;
+      if (!state.queue.some(x => x.order_id === cur.order_id && x.account === cur.account)) {
+        state.queue.unshift({ order_id: cur.order_id, account: cur.account, reward: cur.reward ?? null, status: 'on_check' });
+      }
+      saveState();
+      renderAll();
+      pushChat('bot', `Order #${cur.order_id} masuk antrean verifikasi. Kamu bisa ambil tugas baru.`, [
+        { type: 'check', label: 'Cek Hasil', orderId: cur.order_id, account: cur.account }
+      ]);
+      verifItem(cur.order_id, cur.account);
+    }
+
+    async function laporkanLinkRusak() {
+      if (!state.active) return;
+      const cur = state.active;
+      setErr('');
+      setBot('busy', `Melaporkan link rusak #${cur.order_id}...`, cur.account);
+      pushChat('me', `/cancel #${cur.order_id}`);
       try {
-        const r = await fetch("/api/status", { cache: "no-store" });
-        const d = await r.json();
-        const isOk = d.tokenStatus === "OK";
-        $("vault-badge").textContent = isOk ? "Token OK" : "Token Belum Ada";
-        $("vault-badge").classList.toggle("ok", isOk);
-        $("token-sub").textContent = d.tokenLabel || (isOk ? "Token: tersambung" : "Token: belum diset");
-        $("st-token").textContent = isOk ? "OK" : "NO";
-        if (d.stats) {
-          $("st-nominal").textContent = d.stats.nominal ?? 0;
-          $("st-done").textContent = d.stats.done ?? 0;
-          $("st-verif").textContent = d.stats.verif ?? 0;
-        }
-        renderVerif(d.verifying);
-        pushChat(`Status: antrean=${d.queueCount ?? 0}, token=${d.tokenStatus || "MISSING"}`);
+        const qs = new URLSearchParams({ order_id: cur.order_id, account_identity: cur.account });
+        await apiReq(`${API.cancel}?${qs.toString()}`);
+        state.active = null;
+        saveState();
+        renderAll();
+        setBot('err', `Link #${cur.order_id} ditandai rusak`, 'Siap ambil tugas baru');
+        pushChat('bot', `Order #${cur.order_id} dibatalkan (link rusak).`);
       } catch (e) {
-        pushChat("Error status: " + e.message);
+        setErr(`Error: ${e.message}`);
+        setBot('err', `Gagal lapor link rusak #${cur.order_id}`, e.message);
+        pushChat('bot', `Gagal lapor link rusak #${cur.order_id}: ${e.message}`);
       }
     }
 
-    $("btn-api-pr").addEventListener("click", cekStatus);
-    $("btn-clear-chat").addEventListener("click", () => { $("chat-box").innerHTML = ""; });
-    $("btn-hapus-selesai").addEventListener("click", async () => {
-      await fetch("/api/verifying/clear", { method: "POST" });
-      cekStatus();
-    });
-
-    $("btn-server").addEventListener("click", async () => {
-      const limit = Math.min(Math.max(parseInt($("batch-input").value, 10) || 2, 1), 100);
-      $("btn-server").disabled = true;
-      setNote(`Mengambil ${limit} tugas dari server...`);
+    async function abaikanTugas() {
+      if (!state.active) return;
+      const cur = state.active;
+      setErr('');
+      setBot('busy', `Mengabaikan #${cur.order_id}...`, cur.account);
+      pushChat('me', `/ignore #${cur.order_id}`);
       try {
-        const r = await fetch("/api/tasks/fetch-server", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ limit })
-        });
-        const d = await r.json();
-        if (!r.ok || !d.ok) throw new Error(d.message || "Gagal ambil dari server");
-        pushChat(`Ambil dari server: +${d.added} tugas (antrean: ${d.totalQueue})`);
-        setNote(`Antrean di bot: ${d.totalQueue} tugas. Tekan Ambil 1-1 dari Bot.`);
+        const qs = new URLSearchParams({ order_id: cur.order_id, account_identity: cur.account });
+        await apiReq(`${API.ignore}?${qs.toString()}`);
+        state.active = null;
+        saveState();
+        renderAll();
+        setBot('ok', `Order #${cur.order_id} diabaikan`, 'Siap ambil tugas baru');
+        pushChat('bot', `Order #${cur.order_id} diabaikan.`);
       } catch (e) {
-        pushChat("Error ambil server: " + e.message);
-        setNote("Error ambil server: " + e.message);
-      } finally {
-        $("btn-server").disabled = false;
+        setErr(`Error: ${e.message}`);
+        setBot('err', `Gagal abaikan #${cur.order_id}`, e.message);
+        pushChat('bot', `Gagal abaikan #${cur.order_id}: ${e.message}`);
       }
-    });
+    }
 
-    $("btn-bot").addEventListener("click", async () => {
-      if (running) return;
-      running = true;
-      $("btn-bot").disabled = true;
-      $("btn-server").disabled = true;
-      let seq = 0;
-
+    async function verifItem(orderId, account) {
+      setErr('');
+      setBot('busy', `Verifikasi #${orderId}...`, account);
+      pushChat('me', `/check #${orderId}`);
       try {
-        while (true) {
-          const r = await fetch("/api/tasks/next-local", { method: "POST" });
-          const d = await r.json();
-          const task = d.task;
-          if (!task || !task.id) {
-            setNote(seq ? `Selesai ambil 1-1 (${seq} tugas).` : "Antrean bot kosong. Tekan Ambil dari Server dulu.");
-            break;
-          }
-
-          seq += 1;
-          pushChat(`Bot #${task.id}${task.url ? " — " + task.url : ""}`);
-          setNote(`[${seq}] Eksekusi tugas #${task.id} (sisa: ${d.remainingQueue ?? 0})...`);
-
-          const er = await fetch(`/api/tasks/${encodeURIComponent(task.id)}/execute`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ task, handle: $("handle-input").value || "dens3912" })
-          });
-          const ed = await er.json();
-          if (ed.stats) {
-            $("st-nominal").textContent = ed.stats.nominal ?? $("st-nominal").textContent;
-            $("st-done").textContent = ed.stats.done ?? $("st-done").textContent;
-            $("st-verif").textContent = ed.stats.verif ?? $("st-verif").textContent;
-          }
-          renderVerif(ed.verifying);
-          pushChat(ed.broken || ed.status === "broken_link" ? `#${task.id} link rusak -> lanjut` : `#${task.id} selesai -> lanjut`);
-          await sleep(1000);
+        const qs = new URLSearchParams({ order_id: String(orderId), account_identity: String(account) });
+        const d = await apiReq(`${API.check}?${qs.toString()}`);
+        const item = state.queue.find(x => x.order_id === String(orderId) && x.account === String(account));
+        const st = d.status || (d.ok ? 'completed' : 'on_check');
+        if (item) item.status = st;
+        if (st === 'completed' || st === 'done' || st === 'approved') {
+          state.done = (state.done || 0) + 1;
+          const rw = Number(d.reward ?? d.earned ?? item?.reward ?? 0);
+          if (Number.isFinite(rw) && rw > 0) state.earned_total = Number((Number(state.earned_total || 0) + rw).toFixed(6));
+          setBot('ok', `Order #${orderId} berhasil`, 'Reward tercatat');
+          pushChat('bot', `Order #${orderId} selesai (completed).`);
+        } else {
+          setBot('busy', `Order #${orderId}: ${st}`, 'Masih dicek server');
+          pushChat('bot', `Order #${orderId} status: ${st}.`);
         }
+        saveState();
+        renderAll();
       } catch (e) {
-        setNote("Terhenti: " + e.message);
-      } finally {
-        running = false;
-        $("btn-bot").disabled = false;
-        $("btn-server").disabled = false;
+        setErr(`Error: ${e.message}`);
+        setBot('err', `Gagal verif #${orderId}`, e.message);
+        pushChat('bot', `Gagal verif #${orderId}: ${e.message}`);
       }
-    });
+    }
 
-    cekStatus();
+    function bersihkanSelesai() {
+      state.queue = state.queue.filter(x => x.status === 'on_check');
+      saveState();
+      renderAll();
+    }
+
+    loadState();
+    renderAll();
+    startCooldownTick();
+    cekMeta();
   </script>
 </body>
 </html>
