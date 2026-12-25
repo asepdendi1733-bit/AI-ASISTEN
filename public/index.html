@@ -37,19 +37,29 @@
     .item:first-child{border-top:0}
     .hidden{display:none}
 
-    /* Maskot Anime Joget */
+    /* Anime Cewek Joget (SVG) */
     .hero-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-    .mascot-box{width:64px;height:64px;flex:0 0 64px;border-radius:16px;background:#0d1320;border:1px solid var(--line);overflow:hidden;display:grid;place-items:center}
-    .mascot-dance{width:64px;height:64px;object-fit:cover;transform-origin:bottom center;animation:joget .75s ease-in-out infinite alternate}
-    .mascot-busy{animation:jogetFast .36s ease-in-out infinite alternate}
-    @keyframes joget{
-      0%{transform:translateY(0) rotate(-4deg) scale(1)}
-      100%{transform:translateY(-4px) rotate(4deg) scale(1.04)}
+    .mascot-box{width:68px;height:68px;flex:0 0 68px;border-radius:16px;background:radial-gradient(circle at 30% 20%,#1e293b,#0b1020);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+    .anime-svg{width:64px;height:64px;transform-origin:bottom center;animation:danceBody .68s ease-in-out infinite alternate}
+    .anime-busy .anime-svg{animation:danceFast .32s ease-in-out infinite alternate}
+    .arm-l{transform-origin:22px 42px;animation:waveL .68s ease-in-out infinite alternate}
+    .arm-r{transform-origin:42px 42px;animation:waveR .68s ease-in-out infinite alternate}
+    .hair-l{transform-origin:19px 22px;animation:hairSwing .68s ease-in-out infinite alternate}
+    .hair-r{transform-origin:45px 22px;animation:hairSwing .68s ease-in-out infinite alternate-reverse}
+    .note-dot{animation:noteFloat 1.2s ease-in-out infinite}
+    @keyframes danceBody{
+      0%{transform:translateY(2px) rotate(-3deg) scale(1)}
+      50%{transform:translateY(-4px) rotate(0deg) scale(1.03)}
+      100%{transform:translateY(2px) rotate(3deg) scale(1)}
     }
-    @keyframes jogetFast{
-      0%{transform:translateY(0) rotate(-7deg) scale(1.02)}
-      100%{transform:translateY(-7px) rotate(7deg) scale(1.08)}
+    @keyframes danceFast{
+      0%{transform:translateY(1px) rotate(-6deg) scale(1.02)}
+      100%{transform:translateY(-7px) rotate(6deg) scale(1.07)}
     }
+    @keyframes waveL{0%{transform:rotate(12deg)}100%{transform:rotate(-38deg)}}
+    @keyframes waveR{0%{transform:rotate(-12deg)}100%{transform:rotate(38deg)}}
+    @keyframes hairSwing{0%{transform:rotate(-7deg)}100%{transform:rotate(9deg)}}
+    @keyframes noteFloat{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-5px);opacity:1}}
 
     .tg-box{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:#0e1621;border:1px solid #1f2b3d}
     .tg-msg{max-width:90%;background:#182533;border:1px solid #243447;border-radius:12px 12px 12px 4px;padding:8px 10px;font-size:13px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
@@ -62,15 +72,31 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <div class="hero-head">
+      <div class="hero-head" id="heroHead">
         <div class="mascot-box">
-          <img
-            id="mascotImg"
-            src="/mascot.png?v=1"
-            alt="Mascot Anime"
-            class="mascot-dance"
-            onerror="this.onerror=null;this.src='image_generation_content/6875248038829491811';"
-          />
+          <svg class="anime-svg" viewBox="0 0 64 64" fill="none" aria-label="Anime joget">
+            <circle class="note-dot" cx="11" cy="14" r="2.2" fill="#67e8f9"/>
+            <circle class="note-dot" cx="53" cy="16" r="2.2" fill="#f9a8d4"/>
+            <path class="hair-l" d="M19 20 C12 24, 10 37, 15 46 C18 39, 19 32, 22 25 Z" fill="#5eead4"/>
+            <path class="hair-r" d="M45 20 C52 24, 54 37, 49 46 C46 39, 45 32, 42 25 Z" fill="#5eead4"/>
+            <rect x="20" y="9" width="24" height="7" rx="3.5" fill="#cbd5e1"/>
+            <circle cx="19" cy="21" r="4" fill="#38bdf8"/>
+            <circle cx="45" cy="21" r="4" fill="#38bdf8"/>
+            <ellipse cx="32" cy="24" rx="13" ry="12" fill="#fde6d8"/>
+            <path d="M19 22 C20 13, 44 13, 45 22 C41 18, 36 18, 32 21 C28 18, 23 18, 19 22 Z" fill="#2dd4bf"/>
+            <circle cx="27" cy="25" r="2.2" fill="#0f172a"/>
+            <circle cx="37" cy="25" r="2.2" fill="#0f172a"/>
+            <circle cx="27.7" cy="24.3" r="0.8" fill="#fff"/>
+            <circle cx="37.7" cy="24.3" r="0.8" fill="#fff"/>
+            <ellipse cx="23.5" cy="28.5" rx="2.2" ry="1.2" fill="#fb7185" opacity=".6"/>
+            <ellipse cx="40.5" cy="28.5" rx="2.2" ry="1.2" fill="#fb7185" opacity=".6"/>
+            <path d="M29.5 30 Q32 33 34.5 30" stroke="#e11d48" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M24 38 H40 L42 48 H22 Z" fill="#a78bfa"/>
+            <path class="arm-l" d="M23 40 L13 31" stroke="#fde6d8" stroke-width="4.5" stroke-linecap="round"/>
+            <path class="arm-r" d="M41 40 L51 31" stroke="#fde6d8" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M23 48 H41 L44 55 H20 Z" fill="#60a5fa"/>
+            <path d="M27 55 V61 M37 55 V61" stroke="#fde6d8" stroke-width="3.6" stroke-linecap="round"/>
+          </svg>
         </div>
         <div style="flex:1;min-width:0">
           <div class="row" style="justify-content:space-between">
@@ -83,7 +109,7 @@
               <button class="sec" style="padding:5px 9px;font-size:12px" onclick="bersihkanChat()">Bersihkan</button>
             </div>
           </div>
-          <div class="mut" id="mascotStatus" style="margin-top:4px">Maskot aktif · siap bantu ambil tugas</div>
+          <div class="mut" id="mascotStatus" style="margin-top:4px">Anime joget aktif · siap ambil tugas</div>
         </div>
       </div>
       <div class="tg-box" id="tgChat"></div>
@@ -152,12 +178,13 @@
       saveToken: '/api/settings/token',
       fetchServer: '/api/tasks/fetch-server',
       getOrder: '/api/getOrder',
+      submit: '/api/submit',
       check: '/api/check',
       ignore: '/api/ignore',
       cancel: '/api/cancel'
     };
-    const STORAGE_KEY = 'ai_asisten_v4_ui_v6';
-    const CHAT_KEY = 'ai_asisten_v4_chat_v6';
+    const STORAGE_KEY = 'ai_asisten_v4_ui_v8';
+    const CHAT_KEY = 'ai_asisten_v4_chat_v8';
 
     let state = {
       batch_size: 30,
@@ -206,8 +233,7 @@
     }
 
     function setMascotState(isBusy, label) {
-      const img = document.getElementById('mascotImg');
-      img.classList.toggle('mascot-busy', Boolean(isBusy));
+      document.getElementById('heroHead').classList.toggle('anime-busy', Boolean(isBusy));
       if (label) document.getElementById('mascotStatus').textContent = label;
     }
 
@@ -289,7 +315,8 @@
           <div class="mut" style="margin-bottom:10px;word-break:break-all">${esc(t.url || '-')}</div>
           <div class="row">
             ${t.url ? `<a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Buka Tugas</a>` : ''}
-            <button class="warn" style="flex:1" onclick="kirimVerifDanLanjut()">Kirim Verif & Lanjut</button>
+            <button class="warn" id="btnSendTask" style="flex:1" onclick="kirimTugas()">Kirim Tugas</button>
+            <button class="sec" id="btnCheckTask" onclick="cekTugasAktif()">Cek Tugas</button>
           </div>
           <div class="row" style="margin-top:8px">
             <button class="danger" id="btnBrokenLink" style="flex:1" onclick="laporkanLinkRusak()">Link Rusak</button>
@@ -311,7 +338,7 @@
               <span class="mut">${esc(item.status)}</span>
             </div>
             ${item.status === 'on_check'
-              ? `<button class="ok" style="padding:7px 10px;font-size:12px" onclick="verifItem('${esc(item.order_id)}','${esc(item.account)}')">Cek Hasil</button>`
+              ? `<button class="ok" style="padding:7px 10px;font-size:12px" onclick="verifItem('${esc(item.order_id)}','${esc(item.account)}')">Cek Tugas</button>`
               : `<span class="mut">Selesai</span>`}
           </div>
         `).join('');
@@ -447,7 +474,7 @@
       syncInputs();
       setErr('');
       if (state.active) {
-        pushChat('bot', `Masih ada tugas aktif #${state.active.order_id}. Selesaikan atau klik Link Rusak.`);
+        pushChat('bot', `Masih ada tugas aktif #${state.active.order_id}. Klik Kirim Tugas, Cek Tugas, atau Link Rusak.`);
         return;
       }
       const next = state.botQueue.shift() || null;
@@ -462,7 +489,7 @@
       setMascotState(false, `Tugas aktif #${next.order_id}`);
       pushChat('bot', `Ambil dari Bot: Order #${next.order_id}.`, [
         ...(next.url ? [{ type: 'link', label: 'Buka', url: next.url }] : []),
-        { type: 'check', label: 'Verif', orderId: String(next.order_id), account: next.account }
+        { type: 'check', label: 'Cek Tugas', orderId: String(next.order_id), account: next.account }
       ]);
     }
 
@@ -473,17 +500,37 @@
       setMascotState(false, 'Dihentikan');
     }
 
-    function kirimVerifDanLanjut() {
+    async function kirimTugas() {
       if (!state.active) return;
       const cur = state.active;
+      const btn = document.getElementById('btnSendTask');
+      if (btn) btn.disabled = true;
+      setErr('');
+      setMascotState(true, `Mengirim tugas #${cur.order_id}...`);
+      pushChat('me', `/submit #${cur.order_id}`);
+      try {
+        await apiReq(API.submit, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ order_id: cur.order_id, account_identity: cur.account, url: cur.url || '' })
+        });
+      } catch {}
+
       state.active = null;
       if (!state.queue.some(x => x.order_id === cur.order_id && x.account === cur.account)) {
         state.queue.unshift({ order_id: cur.order_id, account: cur.account, status: 'on_check' });
       }
       saveState();
       renderAll();
-      verifItem(cur.order_id, cur.account);
-      if (state.botQueue.length > 0) ambilDariBot();
+      pushChat('bot', `Tugas #${cur.order_id} dikirim -> masuk verifikasi.`);
+      setMascotState(false, `Verifikasi #${cur.order_id}`);
+      await verifItem(cur.order_id, cur.account);
+      if (state.botQueue.length > 0) await ambilDariBot();
+    }
+
+    async function cekTugasAktif() {
+      if (!state.active) return;
+      await verifItem(state.active.order_id, state.active.account);
     }
 
     async function laporkanLinkRusak() {
@@ -505,7 +552,7 @@
       renderAll();
       pushChat('bot', `Order #${cur.order_id} ditandai link rusak -> lanjut.`);
       setMascotState(false, 'Link rusak dilewati');
-      if (state.botQueue.length > 0) ambilDariBot();
+      if (state.botQueue.length > 0) await ambilDariBot();
     }
 
     async function abaikanTugas() {
@@ -516,21 +563,30 @@
       state.active = null;
       saveState();
       renderAll();
-      if (state.botQueue.length > 0) ambilDariBot();
+      if (state.botQueue.length > 0) await ambilDariBot();
     }
 
     async function verifItem(orderId, account) {
+      setMascotState(true, `Mengecek tugas #${orderId}...`);
+      pushChat('me', `/check #${orderId}`);
       try {
         const qs = new URLSearchParams({ order_id: String(orderId), account_identity: String(account) });
         const d = await apiReq(`${API.check}?${qs.toString()}`);
         const item = state.queue.find(x => x.order_id === String(orderId) && x.account === String(account));
         const st = d.status || (d.ok ? 'completed' : 'on_check');
         if (item) item.status = st;
-        if (st === 'completed' || st === 'done' || st === 'approved') state.done = (state.done || 0) + 1;
+        if (st === 'completed' || st === 'done' || st === 'approved') {
+          state.done = (state.done || 0) + 1;
+          if (state.active && state.active.order_id === String(orderId)) state.active = null;
+        }
         saveState();
         renderAll();
+        pushChat('bot', `Cek tugas #${orderId}: ${st}.`);
+        setMascotState(false, `Status #${orderId}: ${st}`);
       } catch (e) {
         setErr(e.message);
+        pushChat('bot', `Gagal cek #${orderId}: ${e.message}`);
+        setMascotState(false, 'Gagal cek tugas');
       }
     }
 
