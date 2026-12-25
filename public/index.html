@@ -149,7 +149,6 @@
       cekStatus();
     });
 
-    // 1. Ambil banyak sekaligus dari server PR Social ke antrean bot
     $("btn-server").addEventListener("click", async () => {
       const limit = Math.min(Math.max(parseInt($("batch-input").value, 10) || 20, 1), 100);
       $("btn-server").disabled = true;
@@ -173,7 +172,6 @@
       }
     });
 
-    // 2. Ambil tugas di bot 1 per 1 (selesai atau link rusak -> lanjut ke berikutnya)
     $("btn-bot").addEventListener("click", async () => {
       if (running) return;
       running = true;
