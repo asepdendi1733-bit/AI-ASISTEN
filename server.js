@@ -31,20 +31,26 @@ const DEFAULT_VAULT = {
   }
 };
 
+function cloneDefaultVault() {
+  return JSON.parse(JSON.stringify(DEFAULT_VAULT));
+}
+
 function readVault() {
   try {
     if (!fs.existsSync(VAULT_FILE)) {
-      fs.writeFileSync(VAULT_FILE, JSON.stringify(DEFAULT_VAULT, null, 2));
-      return structuredClone(DEFAULT_VAULT);
+      const fresh = cloneDefaultVault();
+      fs.writeFileSync(VAULT_FILE, JSON.stringify(fresh, null, 2));
+      return fresh;
     }
     const raw = JSON.parse(fs.readFileSync(VAULT_FILE, 'utf8'));
+    const fresh = cloneDefaultVault();
     return {
-      ...structuredClone(DEFAULT_VAULT),
+      ...fresh,
       ...raw,
-      stats: { ...structuredClone(DEFAULT_VAULT.stats), ...(raw.stats || {}) }
+      stats: { ...fresh.stats, ...(raw.stats || {}) }
     };
   } catch {
-    return structuredClone(DEFAULT_VAULT);
+    return cloneDefaultVault();
   }
 }
 
@@ -114,22 +120,67 @@ async function callPrSocial(vault, endpoint, method = 'GET', body = null) {
   return data;
 }
 
+function collectTextDeep(node, parts, seen) {
+  if (!node || typeof node !== 'object') return;
+  if (seen.has(node)) return;
+  seen.add(node);
+
+  if (node.type === 'thought') return;
+
+  if (typeof node.text === 'string' && node.text.trim()) {
+    parts.push(node.text.trim());
+  }
+  if (typeof node.output_text === 'string' && node.output_text.trim()) {
+    parts.push(node.output_text.trim());
+  }
+
+  if (Array.isArray(node)) {
+    for (const item of node) collectTextDeep(item, parts, seen);
+    return;
+  }
+
+  for (const key of ['outputs', 'content', 'parts', 'candidates', 'message']) {
+    if (node[key] !== undefined) {
+      collectTextDeep(node[key], parts, seen);
+    }
+  }
+}
+
 function extractInteractionText(data) {
   if (!data || typeof data !== 'object') return '';
   if (typeof data.output_text === 'string' && data.output_text.trim()) {
     return data.output_text.trim();
   }
+
   const outputs = Array.isArray(data.outputs) ? data.outputs : [];
   const parts = [];
+  const seen = new WeakSet();
+
   for (const item of outputs) {
-    if (typeof item?.text === 'string') parts.push(item.text);
-    if (Array.isArray(item?.content)) {
+    if (!item || typeof item !== 'object') continue;
+    if (item.type === 'thought') continue;
+
+    if (typeof item.text === 'string' && item.text.trim()) {
+      parts.push(item.text.trim());
+    }
+    if (Array.isArray(item.content)) {
       for (const c of item.content) {
-        if (typeof c?.text === 'string') parts.push(c.text);
+        if (!c || typeof c !== 'object') continue;
+        if (c.type === 'thought') continue;
+        if (typeof c.text === 'string' && c.text.trim()) {
+          parts.push(c.text.trim());
+        }
       }
     }
   }
-  return parts.join('\n').trim();
+
+  if (parts.length > 0) {
+    return [...new Set(parts)].join('\n').trim();
+  }
+
+  const deepParts = [];
+  collectTextDeep(data, deepParts, seen);
+  return [...new Set(deepParts)].join('\n').trim();
 }
 
 function extractGenerateContentText(data) {
@@ -139,7 +190,9 @@ function extractGenerateContentText(data) {
     const contentParts = cand?.content?.parts;
     if (Array.isArray(contentParts)) {
       for (const p of contentParts) {
-        if (typeof p?.text === 'string') parts.push(p.text);
+        if (typeof p?.text === 'string' && p.text.trim()) {
+          parts.push(p.text.trim());
+        }
       }
     }
   }
@@ -151,7 +204,8 @@ async function callGeminiChat(messages, systemPrompt) {
   if (!apiKey) return null;
 
   const model = normalizeGeminiModel(process.env.GEMINI_MODEL);
-  const useInteractions = String(process.env.GEMINI_USE_INTERACTIONS || 'true').toLowerCase() !== 'false';
+  const useInteractions =
+    String(process.env.GEMINI_USE_INTERACTIONS || 'true').toLowerCase() !== 'false';
   const transcript = messages
     .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`)
     .join('\n');
@@ -181,10 +235,14 @@ async function callGeminiChat(messages, systemPrompt) {
     if (resp.ok) {
       const text = extractInteractionText(data);
       if (text) return { text, provider: 'gemini-interactions', model };
+      if (data?.status === 'completed' && Number(data?.usage?.total_output_tokens || 0) === 0) {
+        throw new Error('Model mengembalikan 0 output token (coba kirim ulang atau ubah prompt)');
+      }
+      throw new Error('Respon Gemini selesai tapi teks kosong');
     }
 
     if (resp.status !== 404 && resp.status !== 400) {
-      const msg = data?.error?.message || rawText || `Gemini HTTP ${resp.status}`;
+      const msg = data?.error?.message || `Gemini HTTP ${resp.status}`;
       throw new Error(msg);
     }
   }
@@ -218,7 +276,7 @@ async function callGeminiChat(messages, systemPrompt) {
   }
 
   if (!resp.ok) {
-    const msg = data?.error?.message || rawText || `Gemini HTTP ${resp.status}`;
+    const msg = data?.error?.message || `Gemini HTTP ${resp.status}`;
     throw new Error(msg);
   }
 
@@ -330,7 +388,11 @@ app.post('/api/tasks/fetch-server', async (req, res) => {
   const vault = readVault();
   try {
     const data = await callPrSocial(vault, '/tasks', 'GET');
-    const tasks = Array.isArray(data?.tasks) ? data.tasks : Array.isArray(data?.data) ? data.data : [];
+    const tasks = Array.isArray(data?.tasks)
+      ? data.tasks
+      : Array.isArray(data?.data)
+        ? data.data
+        : [];
     const existingIds = new Set(vault.queue.map((t) => String(t.id)));
     const added = [];
     for (const t of tasks) {
@@ -353,7 +415,12 @@ app.post('/api/tasks/submit', async (req, res) => {
   const vault = readVault();
   const taskId = String(req.body?.taskId || '');
   try {
-    const data = await callPrSocial(vault, `/tasks/${encodeURIComponent(taskId)}/submit`, 'POST', req.body || {});
+    const data = await callPrSocial(
+      vault,
+      `/tasks/${encodeURIComponent(taskId)}/submit`,
+      'POST',
+      req.body || {}
+    );
     vault.queue = vault.queue.filter((t) => String(t.id) !== taskId);
     vault.stats.submitted += 1;
     vault.stats.nominal += Number(req.body?.reward || 0);
@@ -368,7 +435,12 @@ app.post('/api/tasks/check', async (req, res) => {
   const vault = readVault();
   const taskId = String(req.body?.taskId || '');
   try {
-    const data = await callPrSocial(vault, `/tasks/${encodeURIComponent(taskId)}/check`, 'POST', req.body || {});
+    const data = await callPrSocial(
+      vault,
+      `/tasks/${encodeURIComponent(taskId)}/check`,
+      'POST',
+      req.body || {}
+    );
     vault.stats.verified += 1;
     writeVault(vault);
     res.json({ ok: true, data, stats: vault.stats });
